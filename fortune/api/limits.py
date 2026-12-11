@@ -70,6 +70,15 @@ def check_and_count(ip: str, *, weight: int = 1) -> None:
         _save()
 
 
+def check_budget() -> None:
+    """付費功能用：不算每人每日次數，但全站每日 AI 預算仍要守住。"""
+    s = get_settings()
+    with _lock:
+        _roll()
+        if _state["cost_usd"] >= s.daily_budget_usd * 2:   # 付費客人多給一倍額度，免費的用完不影響付費
+            raise LimitExceeded("今日 AI 預算已用完，請明天再來（已購買的期限不受影響）")
+
+
 def add_cost(usd: float, *, kind: str = "", backend: str = "", model: str = "",
              input_tokens: int = 0, output_tokens: int = 0, cache_read_tokens: int = 0, byok: bool = False) -> None:
     """累加今日花費，並把每一筆寫進 data/cost_log.csv（第 9 章成本試算表的原始資料）。
