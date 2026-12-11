@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     daily_reading_cap: int = 500
     daily_budget_usd: float = 5.0
     maintenance: bool = False
+    admin_token: str = ""                     # 看 /api/usage 用的管理密碼；空白＝不開放（只在 Render 環境變數 ADMIN_TOKEN 設定）
     session_ttl_hours: int = 24
 
     telegram_bot_token: str = ""
