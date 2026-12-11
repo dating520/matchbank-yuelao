@@ -1,0 +1,250 @@
+"""付費：PAYUNi 下單／回傳／查單，與三個付費商品的 API。
+
+流程：前端 POST /api/pay/create → 拿到表單自動送到 PAYUNi 付款頁 → 付完 PAYUNi 把客人帶回
+/api/pay/return（同時背景通知 /api/pay/notify）→ 驗簽成功就發「購買憑證」存在瀏覽器 →
+之後呼叫 /api/premium/* 時用 X-Entitlement 標頭帶上憑證。
+發票：照公司原本方式人工開立，不用 PAYUNi 電子發票。
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import logging
+import os
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from pydantic import BaseModel
+
+from fortune.api import limits
+from fortune.birth import BirthInput
+from fortune.payment import entitlement as ent
+from fortune.payment import payuni
+
+log = logging.getLogger("fortune.pay")
+router = APIRouter()
+
+LOVE_YEAR = 2027
+LOVE_YEAR_FOCUS = f"{LOVE_YEAR} 年整年的感情流年：哪幾個月桃花比較旺、適合主動認識人或進一步交往的時機、要留意的地方"
+DEEP_FOCUS = "感情與婚姻：我在感情裡的個性、適合什麼樣的對象、怎麼經營關係"
+
+
+def _err(status: int, code: str, msg: str, **extra) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"error": code, "message": msg, **extra})
+
+
+def _base(request: Request) -> str:
+    b = os.environ.get("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    return b or str(request.base_url).rstrip("/")
+
+
+def _tokens(request: Request) -> list[str]:
+    raw = request.headers.get("x-entitlement", "")
+    return [t.strip() for t in raw.split(",") if t.strip()][:10]
+
+
+def entitled(request: Request, product: str) -> dict | None:
+    return ent.any_valid(_tokens(request), product)
+
+
+# ---------- 商品與下單 ----------
+
+@router.get("/api/pay/products")
+def products():
+    return {"ready": payuni.ready(), "sandbox": payuni.config()["sandbox"],
+            "products": [{"id": k, **v} for k, v in ent.PRODUCTS.items()]}
+
+
+class CreateReq(BaseModel):
+    product: str
+    agree: bool = False
+
+
+@router.post("/api/pay/create")
+def create(req: CreateReq, request: Request):
+    if req.product not in ent.PRODUCTS:
+        return _err(400, "bad_product", "沒有這個商品")
+    if not req.agree:
+        return _err(400, "need_agree", "請先勾選同意購買說明")
+    if not payuni.ready():
+        return _err(503, "pay_not_ready", "線上付款還在設定中，請稍後再試")
+    p = ent.PRODUCTS[req.product]
+    trade_no = ent.new_trade_no(req.product)
+    base = _base(request)
+    try:
+        form = payuni.build_upp(trade_no=trade_no, amount=p["amount"], prod_desc=f"相親銀行月老合盤－{p['name']}",
+                                return_url=f"{base}/api/pay/return", notify_url=f"{base}/api/pay/notify")
+    except payuni.PayuniError as e:
+        return _err(503, "pay_not_ready", str(e))
+    log.info("pay create %s %s", trade_no, req.product)
+    return {"trade_no": trade_no, **form}
+
+
+def _paid_ok(res: dict) -> tuple[str | None, str]:
+    """付款結果合法嗎？回 (商品, 訂單編號)；不合法回 (None, 原因)。"""
+    trade_no = res.get("MerTradeNo", "")
+    product = ent.product_of(trade_no)
+    if not product:
+        return None, "訂單編號不屬於本站"
+    if res.get("MerID") and res.get("MerID") != payuni.config()["mer_id"]:
+        return None, "商店代號不符"
+    if not payuni.is_paid(res):
+        return None, res.get("Message") or "付款未完成"
+    try:
+        amt = int(float(res.get("TradeAmt", "0")))
+    except ValueError:
+        amt = 0
+    if amt != ent.PRODUCTS[product]["amount"]:
+        return None, "金額不符"
+    return product, trade_no
+
+
+def _paid_at(res: dict) -> int | None:
+    for k in ("PayTime", "TradeTime"):
+        v = res.get(k)
+        if v:
+            try:
+                return int(datetime.strptime(v, "%Y-%m-%d %H:%M:%S").timestamp())
+            except ValueError:
+                pass
+    return None
+
+
+async def _form(request: Request) -> dict:
+    try:
+        f = await request.form()
+        return {k: str(v) for k, v in f.items()}
+    except Exception:  # noqa: BLE001
+        try:
+            return dict(await request.json())
+        except Exception:  # noqa: BLE001
+            return {}
+
+
+_RETURN_PAGE = """<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>付款結果｜相親銀行月老合盤</title>
+<style>body{{font-family:system-ui,"Noto Sans TC",sans-serif;background:#fbf6f1;color:#3b2a24;display:grid;place-items:center;min-height:100vh;margin:0}}
+.c{{background:#fff;border-radius:16px;padding:28px 24px;max-width:420px;box-shadow:0 6px 24px #0001;text-align:center}}
+h1{{font-size:1.3rem;margin:0 0 .6em}}code{{background:#f3ebe4;padding:2px 6px;border-radius:6px}}a{{color:#b03a48}}</style></head>
+<body><div class="c"><h1>{title}</h1><p>{body}</p><p><a href="/#premium">回到月老合盤</a></p></div>
+<script>{script}</script></body></html>"""
+
+
+@router.post("/api/pay/return")
+async def pay_return(request: Request):
+    payload = await _form(request)
+    try:
+        res = payuni.parse_result(payload)
+    except payuni.PayuniError as e:
+        log.warning("pay return verify failed: %s", e)
+        return HTMLResponse(_RETURN_PAGE.format(title="付款沒有完成", body=html.escape(str(e)) + "，如果已扣款請聯絡我們。", script=""))
+    product, info = _paid_ok(res)
+    if not product:
+        return HTMLResponse(_RETURN_PAGE.format(title="付款沒有完成", body=html.escape(info) + "。若已扣款，請把訂單編號 <code>"
+                                                + html.escape(res.get("MerTradeNo", "")) + "</code> 傳給我們。", script=""))
+    token = ent.issue(product, info, _paid_at(res))
+    name = ent.PRODUCTS[product]["name"]
+    script = ("try{var k='matchbank.ent',a=JSON.parse(localStorage.getItem(k)||'[]');a.push(" + json.dumps(token)
+              + ");localStorage.setItem(k,JSON.stringify(a.slice(-10)));localStorage.setItem('matchbank.lastTrade'," + json.dumps(info)
+              + ");}catch(e){}setTimeout(function(){location.href='/?paid=" + product + "#premium'},1500);")
+    return HTMLResponse(_RETURN_PAGE.format(title="付款成功，謝謝你！", body=f"已開通「{html.escape(name)}」。<br>訂單編號 <code>{html.escape(info)}</code>（換手機時可用它恢復）。<br>正在帶你回去…", script=script))
+
+
+@router.post("/api/pay/notify")
+async def pay_notify(request: Request):
+    payload = await _form(request)
+    try:
+        res = payuni.parse_result(payload)
+        product, info = _paid_ok(res)
+        log.info("pay notify %s ok=%s %s", res.get("MerTradeNo"), bool(product), "" if product else info)
+    except payuni.PayuniError as e:
+        log.warning("pay notify verify failed: %s", e)
+    return PlainTextResponse("SUCCESS")
+
+
+class RestoreReq(BaseModel):
+    trade_no: str
+
+
+@router.post("/api/pay/restore")
+def restore(req: RestoreReq):
+    tn = req.trade_no.strip().upper()
+    if not ent.product_of(tn) or len(tn) > 20 or not tn.isalnum():
+        return _err(400, "bad_trade_no", "訂單編號格式不對（YL 開頭）")
+    try:
+        res = payuni.trade_query(tn)
+    except Exception as e:  # noqa: BLE001
+        log.warning("restore query failed %s: %s", tn, e)
+        return _err(502, "query_failed", "查詢付款紀錄失敗，請稍後再試")
+    product, info = _paid_ok(res)
+    if not product:
+        return _err(404, "not_paid", f"查不到這筆的付款成功紀錄（{info}）")
+    token = ent.issue(product, info, _paid_at(res))
+    if not ent.verify(token, product):
+        return _err(410, "expired", "這筆購買已超過 30 天期限")
+    return {"product": product, "token": token}
+
+
+# ---------- 付費商品 ----------
+
+def _charge(reading, kind: str) -> None:
+    u = reading.usage or {}
+    limits.add_cost(reading.cost_usd, kind=kind, backend=reading.backend, model=reading.model, byok=reading.byok,
+                    input_tokens=u.get("input_tokens", 0), output_tokens=u.get("output_tokens", 0))
+
+
+def _guard(request: Request, product: str) -> JSONResponse | None:
+    if not entitled(request, product):
+        return _err(402, "payment_required", f"這是付費功能（{ent.PRODUCTS[product]['name']}），請先購買或用訂單編號恢復")
+    try:
+        limits.check_budget()
+    except limits.LimitExceeded as e:
+        return _err(429, "rate_limited", e.reason)
+    return None
+
+
+def _one(system: str, birth: BirthInput, focus: str, today: date | None, kind: str) -> dict:
+    from fortune.reading.report import make_reading
+    from fortune.ziwei.engine import NeedsBirthTime
+    try:
+        reading, _ = make_reading(system, birth, focus=focus, today=today)
+    except NeedsBirthTime:
+        return {"system": system, "skipped": "紫微斗數需要出生時辰，這份只看八字"}
+    _charge(reading, kind)
+    return reading.model_dump(mode="json")
+
+
+class LoveYearReq(BaseModel):
+    birth: BirthInput
+
+
+@router.post("/api/premium/love_year")
+def love_year(req: LoveYearReq, request: Request):
+    if (r := _guard(request, "love_year")):
+        return r
+    today = date(LOVE_YEAR, 7, 1)
+    with ThreadPoolExecutor(2) as ex:
+        fb = ex.submit(_one, "bazi", req.birth, LOVE_YEAR_FOCUS, today, "premium_love_year")
+        fz = ex.submit(_one, "ziwei", req.birth, LOVE_YEAR_FOCUS, today, "premium_love_year")
+        return {"product": "love_year", "year": LOVE_YEAR, "bazi": fb.result(), "ziwei": fz.result()}
+
+
+class DeepReq(BaseModel):
+    a: BirthInput
+    b: BirthInput
+
+
+@router.post("/api/premium/deep_synastry")
+def deep_synastry(req: DeepReq, request: Request):
+    if (r := _guard(request, "deep_synastry")):
+        return r
+    from fortune.bazi.synastry import synastry as do_synastry
+    with ThreadPoolExecutor(3) as ex:
+        fs = ex.submit(do_synastry, req.a, req.b)
+        fa = ex.submit(_one, "bazi", req.a, DEEP_FOCUS, None, "premium_deep")
+        fb = ex.submit(_one, "bazi", req.b, DEEP_FOCUS, None, "premium_deep")
+        syn = fs.result()
+        return {"product": "deep_synastry", "synastry": syn.model_dump(mode="json"), "a": fa.result(), "b": fb.result()}
