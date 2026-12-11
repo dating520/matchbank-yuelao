@@ -2,7 +2,7 @@
 # New → Blueprint → 選自己的 repo。先用離線模式部署教學站。
 services:
   - type: web
-    name: ai-fortune-teller-course-demo
+    name: matchbank-yuelao
     runtime: python
     plan: free
     buildCommand: pip install -e ".[llm]"
@@ -12,7 +12,9 @@ services:
       - key: API_HOST
         value: "0.0.0.0"
       - key: LLM_BACKEND
-        value: mock            # 確認用量與個資設定後，再在 Render Environment 啟用供應商
+        value: deepseek        # 相親銀行版：接 DeepSeek；金鑰失敗或餘額不足會自動退回離線模式
+      - key: LLM_API_KEY
+        sync: false            # 建站時 Render 會請你貼上 DeepSeek 金鑰，不寫進程式碼
       - key: LLM_MODEL
         value: ""              # 留空用該家預設
       - key: RATE_LIMIT_PER_IP_PER_DAY
@@ -28,4 +30,4 @@ services:
       - key: SCHOOL
         value: default
       - key: PERSONA
-        value: master
+        value: yuelao
