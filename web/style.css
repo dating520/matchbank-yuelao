@@ -965,3 +965,5 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .premium-title { font-family: var(--serif); text-align: center; margin: 10px 0 14px; }
 .premium-sub { font-family: var(--serif); font-size: 1.1rem; margin: 22px 0 10px; border-left: 4px solid var(--cinnabar); padding-left: 10px; }
 @media print { .no-print, .tabs, .site-header, .site-footer, #birth-panel, #notice { display: none !important; } }
+.req { color: var(--cinnabar, #c8333a); font-weight: 700; margin-left: 2px; }
+.req-note { grid-column: 1 / -1; margin: 4px 0 0; }

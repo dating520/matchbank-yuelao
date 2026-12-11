@@ -109,7 +109,7 @@
       <form id="birth-form" class="birth-form" autocomplete="off">
         <label>稱呼 <input name="name" placeholder="例：小美"></label>
         <label>姓名 <input name="full_name" maxlength="12" placeholder="例：陳美玲（姓名學用）"><small class="hint">可留空；複姓或冠夫姓加空白：歐陽 娜娜</small></label>
-        <label>出生日期 <input name="birth_date" type="date" required min="1900-01-01" max="2100-12-31"></label>
+        <label>出生日期<span class="req" aria-hidden="true">＊</span> <input name="birth_date" type="date" required min="1900-01-01" max="2100-12-31"></label>
         <label>出生時間 <input name="birth_time" type="time"><small class="hint">不知道可留空</small></label>
         <label>性別
           <select name="gender">
@@ -127,6 +127,7 @@
         </div>
         <label class="lng-field">經度 <input name="longitude" type="number" step="0.01" min="-180" max="180" placeholder="填出生地自動補"></label>
         <label>時區 <input name="tz_offset_hours" type="number" step="0.5" min="-12" max="14" value="8"><small class="hint">台灣 +8；日光節約時間年份會自動 +1</small></label>
+        <p class="hint req-note">標<span class="req">＊</span>的一定要填，其他可以留空；有填性別和出生時間，解讀會更完整。</p>
         <div class="form-actions">
           <button type="submit" class="btn primary" id="cast-btn">排盤</button>
         </div>
@@ -263,7 +264,7 @@
         <summary>第二個人的出生資料</summary>
         <form id="birth-form-b" class="birth-form" autocomplete="off">
           <label>稱呼 <input name="name" placeholder="例：小明"></label>
-          <label>出生日期 <input name="birth_date" type="date" required min="1900-01-01" max="2100-12-31"></label>
+          <label>出生日期<span class="req" aria-hidden="true">＊</span> <input name="birth_date" type="date" required min="1900-01-01" max="2100-12-31"></label>
           <label>出生時間 <input name="birth_time" type="time"><small class="hint">不知道可留空</small></label>
           <label>性別
             <select name="gender">
@@ -281,6 +282,7 @@
           </div>
           <label class="lng-field">經度 <input name="longitude" type="number" step="0.01" min="-180" max="180" placeholder="填出生地自動補"></label>
           <label>時區 <input name="tz_offset_hours" type="number" step="0.5" min="-12" max="14" value="8"></label>
+          <p class="hint req-note">標<span class="req">＊</span>的一定要填，其他可以留空；有填性別和出生時間，解讀會更完整。</p>
           <div class="form-actions">
             <button type="submit" class="btn primary" id="synastry-btn">合盤</button>
           </div>
