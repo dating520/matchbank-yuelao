@@ -407,7 +407,13 @@ def api_persona() -> dict[str, Any]:
 
 
 @app.get("/api/usage")
-def api_usage() -> dict[str, Any]:
+def api_usage(request: Request):
+    # 用量與成本只給站主看：要帶 ?key=<ADMIN_TOKEN> 或 X-Admin-Token；沒設 ADMIN_TOKEN 就一律不開放
+    import secrets
+    token = get_settings().admin_token
+    given = request.query_params.get("key") or request.headers.get("x-admin-token") or ""
+    if not token or not secrets.compare_digest(given, token):
+        return _err(404, "not_found", "找不到這個頁面")
     return limits.usage()
 
 
