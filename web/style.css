@@ -943,3 +943,25 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
   .lr-chuan-row { grid-template-columns: 5.5em 1.6em 1.4em 1fr; }
   .lr-lq { grid-column: 1 / -1; }
 }
+
+/* ---------- 加值報告（付費） ---------- */
+.tab-premium { color: var(--cinnabar); font-weight: 600; }
+.premium-intro { font-family: var(--serif); margin: 4px 0 14px; }
+.premium-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.premium-products > .notice { grid-column: 1 / -1; }
+.product { display: flex; flex-direction: column; margin: 0; }
+.product h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.product .price { color: var(--cinnabar); font-weight: 700; white-space: nowrap; }
+.product .hint { color: var(--ink-mute); font-size: 0.88rem; }
+.product.is-owned { border-color: var(--jade); }
+.product-actions { margin-top: auto; padding-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.owned { color: var(--jade); font-size: 0.9rem; }
+.premium-terms { margin-top: 16px; }
+.premium-terms ul { margin: 0 0 10px; padding-left: 1.2em; line-height: 1.7; font-size: 0.92rem; }
+.premium-terms .agree { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; font-weight: 600; cursor: pointer; }
+.premium-terms .agree input { width: auto; flex: none; margin-top: 4px; transform: scale(1.2); }
+.restore-form { margin-top: 12px; }
+.premium-report { margin-top: 18px; }
+.premium-title { font-family: var(--serif); text-align: center; margin: 10px 0 14px; }
+.premium-sub { font-family: var(--serif); font-size: 1.1rem; margin: 22px 0 10px; border-left: 4px solid var(--cinnabar); padding-left: 10px; }
+@media print { .no-print, .tabs, .site-header, .site-footer, #birth-panel, #notice { display: none !important; } }
