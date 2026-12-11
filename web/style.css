@@ -969,3 +969,5 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .req-note { grid-column: 1 / -1; margin: 4px 0 0; }
 .price .was { color: var(--muted, #8a8f99); font-weight: 400; font-size: .85em; margin-right: 6px; }
 .promo-banner { grid-column: 1 / -1; margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: rgba(208,70,58,.15); border: 1px solid var(--cinnabar, #d0463a); }
+.reading-part { margin-top: 28px; }
+.reading-part-title { font-family: var(--serif); font-size: 1.2rem; margin: 18px 0 10px; border-left: 4px solid var(--cinnabar, #d0463a); padding-left: 10px; }
