@@ -1121,7 +1121,7 @@ async function requestReading(focus) {
       reading = await streamReading(body, onDelta);
     } catch (e) {
       if (e instanceof ApiError && e.status >= 400) throw e;      // 後端明確拒絕，不重試
-      box.append('\n（串流不可用，改用一般模式…）');
+      box.append('\n（月老正在整理解讀，請稍候…）');
       reading = await request(API.reading, { method: 'POST', body });
     }
     if (reading && typeof reading === 'object' && !reading.school) reading._sentSchool = sentSchool;
