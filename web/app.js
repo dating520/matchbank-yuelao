@@ -102,10 +102,32 @@ function notice(message, kind = 'info') {
   box.hidden = false;
 }
 
-function switchTab(name) {
+/** 切換分頁。每次切換都記進瀏覽器的「上一頁」，iPad 左滑、按返回就能回到剛剛的分頁和位置 */
+const tabScroll = {};
+let histIdx = 0;
+let currentTab = 'cast';
+function switchTab(name, opts = {}) {
+  if (name !== currentTab) tabScroll[currentTab] = window.scrollY;
+  const prev = currentTab;
   $$('.tab').forEach((t) => { const on = t.dataset.tab === name; t.classList.toggle('active', on); t.setAttribute('aria-selected', on); });
   $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
+  currentTab = name;
+  if (name === prev) return;
+  if (!opts.fromHistory) {
+    histIdx += 1;
+    try { history.pushState({ tab: name, idx: histIdx }, '', `#${name}`); } catch (e) { /* 不支援就算了 */ }
+  }
+  const back = $('#tab-back');
+  if (back) back.hidden = histIdx <= 0;
+  // 回到上一頁時捲回原本位置；切到新分頁時捲到分頁列
+  if (opts.fromHistory && tabScroll[name] != null) window.scrollTo(0, tabScroll[name]);
+  else { const bar = $('.tabs'); if (bar && bar.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' }); }
 }
+window.addEventListener('popstate', (e) => {
+  const tab = (e.state && e.state.tab) || (location.hash || '').slice(1) || 'cast';
+  histIdx = (e.state && e.state.idx) || 0;
+  if (document.getElementById(`tab-${tab}`)) switchTab(tab, { fromHistory: true });
+});
 
 function setBusy(btn, busy, label) {
   btn.disabled = busy;
@@ -1457,7 +1479,7 @@ function initPremium() {
     switchTab('premium');
     if (qs.get('paid')) {
       notice('付款成功，已開通！' + (qs.get('paid') === 'unlimited_chat' ? '到「問月老」分頁就能一直問。' : qs.get('paid') === 'bundle' ? '三樣都開通了：報告按「產生報告」，追問到「問月老」分頁。' : '按「產生報告」就能看。'), 'ok');
-      history.replaceState(null, '', location.pathname + '#premium');
+      history.replaceState(history.state, '', location.pathname + '#premium');
     }
   }
   loadPremium();
@@ -1474,13 +1496,14 @@ let leadSessionUnlocked = false;
 function ensureLead(action) {
   if (leadSessionUnlocked || leadUnlocked()) return Promise.resolve(true);
   const what = { synastry: '兩人合盤', chat: '問月老' }[action] || '更詳細的解讀';
+  const intro = action === 'chat' ? `免費的 ${CHAT_FREE} 題已經問完囉！想繼續問，兩種方式選一種：` : '兩種方式選一種：';
   return new Promise((resolve) => {
     const dlg = $('#card-dialog');
     let picked = null;
     const pick = (v) => { picked = v; dlg.close(); };
     clear($('#card-dialog-body')).append(
       el('h3', { text: `使用「${what}」` }),
-      el('p', { class: 'text', text: '兩種方式選一種：' }),
+      el('p', { class: 'text', text: intro }),
       el('div', { class: 'choose-actions' },
         el('button', { class: 'btn primary', type: 'button', text: '留下聯絡方式，免費使用', onclick: () => pick('lead') }),
         el('button', { class: 'btn', type: 'button', text: '直接付費看加值報告', onclick: () => pick('pay') })));
@@ -1490,6 +1513,23 @@ function ensureLead(action) {
     }, { once: true });
     dlg.showModal();
   });
+}
+
+/** 問月老：免費先問 3 題；第 4 題起請客人選「留資料免費用」或「直接付費」。已留資料或買了無限追問就不擋 */
+const CHAT_FREE = 3;
+const CHAT_FREE_KEY = 'matchbank.chat.free';
+let chatFreeSession = 0;
+function chatFreeUsed() { try { return Number(localStorage.getItem(CHAT_FREE_KEY) || 0); } catch (e) { return chatFreeSession; } }
+async function chatAllowed() {
+  if (ADMIN || leadSessionUnlocked || leadUnlocked() || entValid('unlimited_chat')) return true;
+  const used = chatFreeUsed();
+  if (used < CHAT_FREE) {
+    chatFreeSession = used + 1;
+    try { localStorage.setItem(CHAT_FREE_KEY, String(used + 1)); } catch (e) { /* 忽略 */ }
+    if (used + 1 === CHAT_FREE) notice(`這是最後一題免費提問（共 ${CHAT_FREE} 題）。`, 'info');
+    return true;
+  }
+  return ensureLead('chat');
 }
 
 /** 解讀最後的「想看更詳細」卡片：留資料（專人一對一）或直接付費 */
@@ -1644,7 +1684,7 @@ async function sendChat(message) {
     Object.assign(body, schoolPayload());          // 第一句才排盤，流派跟著送；之後只靠 session_id
   }
   if (!llmGuard()) return;
-  if (!(await ensureLead('chat'))) return;
+  if (!(await chatAllowed())) return;
   Object.assign(body, llmPayload());               // 自帶金鑰：伺服器不保存，所以每一句都要帶
   chatMessage('user', message);
   const pending = chatMessage('bot pending', '…');
@@ -1823,6 +1863,9 @@ function init() {
   if (consBtn) consBtn.addEventListener('click', requestConsistency);
 
   // 分頁
+  try { history.replaceState({ tab: 'cast', idx: 0 }, '', location.pathname + location.search + (location.hash === '#premium' ? '#premium' : '')); } catch (e) { /* 忽略 */ }
+  const tabBack = $('#tab-back');
+  if (tabBack) tabBack.addEventListener('click', () => history.back());
   $$('.tab').forEach((t) => t.addEventListener('click', () => { switchTab(t.dataset.tab); if (t.dataset.tab === 'reading') autoReading(); }));
   initPremium();
   // 排盤系統切換

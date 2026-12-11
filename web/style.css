@@ -978,3 +978,5 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .more-detail { margin-top: 24px; border-color: var(--gold); }
 .birth-form label:has(.date-selects) { grid-column: span 2; }
 .date-selects select { padding-top: 9px; padding-bottom: 9px; }
+.tab-back { margin: 4px 0 8px; padding: 6px 14px; font-size: 0.9rem; }
+.tab-back[hidden] { display: none; }
