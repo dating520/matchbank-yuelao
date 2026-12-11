@@ -69,7 +69,7 @@ def _liuren_guard(system: str, birth: BirthInput) -> JSONResponse | None:
 async def maintenance_gate(request: Request, call_next):
     """緊急開關（8-3）：MAINTENANCE=1 時所有 /api 回 503，靜態頁仍可開。"""
     if get_settings().maintenance and request.url.path.startswith("/api") and request.url.path != "/api/health":
-        return _err(503, "maintenance", "命理師暫時休息中，請稍後再來")
+        return _err(503, "maintenance", "月老暫時休息中，請稍後再來")
     return await call_next(request)
 
 
