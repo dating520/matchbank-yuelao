@@ -127,6 +127,7 @@
       <button class="tab" role="tab" data-tab="reading">解讀</button>
       <button class="tab" role="tab" data-tab="synastry">合盤</button>
       <button class="tab" role="tab" data-tab="chat">對話</button>
+      <button class="tab tab-premium" role="tab" data-tab="premium">加值報告</button>
     </nav>
 
     <!-- 1. 排盤 -->
@@ -217,6 +218,29 @@
         <input name="message" placeholder="問命理師一個問題…" required>
         <button type="submit" class="btn primary" id="chat-btn">送出</button>
       </form>
+    </section>
+    <!-- 5. 加值報告（付費） -->
+    <section class="tab-panel" id="tab-premium" role="tabpanel">
+      <div class="no-print">
+        <p class="premium-intro">免費解讀看的是大方向；想看得更細，可以加購月老的深度報告。每份 NT$199，付款後馬上開通。</p>
+        <div id="premium-products" class="premium-products"><p class="empty">載入中…</p></div>
+        <div class="card premium-terms">
+          <h3>購買說明</h3>
+          <ul>
+            <li>收款單位：<b>昱哲學力有限公司</b>（透過 PAYUNi 統一金流「練愛線上活動中心」收款，可用信用卡、Apple Pay、Google Pay、ATM 轉帳）。本站不會經手或保存你的卡號。</li>
+            <li>商品為線上數位內容，付款完成後立即提供。依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，經你同意後<b>不適用 7 天鑑賞期</b>。如果因系統問題付了款卻無法產生報告，請來信，我們會處理或全額退款。</li>
+            <li>開通後 <b>30 天內</b>可重複使用（同一支手機或電腦的瀏覽器）。換手機或清除瀏覽資料後，用下方的訂單編號就能恢復。</li>
+            <li>發票由公司依訂單開立；需要統一編號，請把訂單編號與統編寄到 dating1314520@gmail.com。</li>
+            <li>報告是命理參考，不作為交往或婚姻決定的依據。</li>
+          </ul>
+          <label class="agree"><input type="checkbox" id="premium-agree"> 我已閱讀並同意以上購買說明，了解數位內容付款後立即提供、不適用 7 天鑑賞期。</label>
+        </div>
+        <form id="restore-form" class="inline-form restore-form">
+          <input id="restore-input" placeholder="恢復購買：輸入訂單編號（YL 開頭）" autocomplete="off" maxlength="20">
+          <button type="submit" class="btn" id="restore-btn">恢復購買</button>
+        </form>
+      </div>
+      <div id="premium-report" class="premium-report"></div>
     </section>
   </main>
 
