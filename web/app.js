@@ -117,8 +117,10 @@ function setBusy(btn, busy, label) {
 const fmtUsd = (n) => { const v = Number(n); if (!Number.isFinite(v) || v <= 0) return '$0'; return v < 0.01 ? `$${v.toFixed(4)}` : `$${v.toFixed(v < 1 ? 3 : 2)}`; };
 const fmtTok = (n) => Number(n || 0).toLocaleString('en-US');
 /** 解讀的費用列：離線示範・$0 ／ deepseek-flash・$0.0060・in 5,190 / out 1,820 tok */
+// 站主模式：網址帶 ?key=… 才顯示查核結果、費用、同盤問三次（客人看不到）
+const ADMIN = new URLSearchParams(location.search).has('key');
 function costLine(r) {
-  if (!r || !r.backend) return '';
+  if (!ADMIN || !r || !r.backend) return '';
   if (r.backend === 'mock') return '離線示範・$0';
   const u = r.usage || {};
   const parts = [r.model || r.backend, fmtUsd(r.cost_usd)];
@@ -1048,6 +1050,7 @@ function cardDetail(card) {
  * 點標籤在下方展開／收起詳細內容。
  */
 function evidenceBar(evidence, cards) {
+  if (!ADMIN) return null;   // 依據代碼只給站主看
   if ((!evidence || !evidence.length) && (!cards || !cards.length)) return null;
   const details = el('div', { class: 'evidence-details' });
   const bar = el('div', { class: 'evidence-bar' }, '依據：');
@@ -1090,7 +1093,7 @@ function renderReading(reading) {
       el('span', { text: `${reading.persona ? reading.persona + '・' : ''}${reading.subject || ''}` }),
       schoolTitle(school),
       cost && el('span', { class: 'cost', text: cost, title: reading.usage && reading.usage.cache_read_tokens ? `快取讀取 ${fmtTok(reading.usage.cache_read_tokens)} tok` : null })),
-    renderChecks(reading.checks),
+    ADMIN && renderChecks(reading.checks),
     (reading.sections || []).map((s) => el('div', { class: `card section dir-${s.direction || '平'}` },
       el('h3', {}, s.title || s.key, el('span', { class: `dir dir-tag-${s.direction || '平'}`, text: s.direction || '—' })),
       el('p', { class: 'text', text: s.text }),
@@ -1328,7 +1331,7 @@ function renderPremiumReading(reading, title) {
   if (reading.skipped) return el('div', { class: 'card' }, el('h3', { text: title }), el('p', { class: 'hint', text: reading.skipped }));
   return el('div', { class: 'premium-reading' },
     el('h2', { class: 'premium-sub', text: title }),
-    renderChecks(reading.checks),
+    ADMIN && renderChecks(reading.checks),
     (reading.sections || []).map((s) => el('div', { class: `card section dir-${s.direction || '平'}` },
       el('h3', {}, s.title || s.key, el('span', { class: `dir dir-tag-${s.direction || '平'}`, text: s.direction || '—' })),
       el('p', { class: 'text', text: s.text }))),
@@ -1494,7 +1497,7 @@ function chatMessage(role, text, extra = {}) {
   const node = el('div', { class: `msg ${role}` },
     extra.action && el('div', { class: `action ${extra.action}` }, ACTION_LABEL[extra.action] || extra.action,
       extra.byok === true && el('span', { class: 'cost byok', text: '🔑 自付', title: '這則回覆用你自己的金鑰，費用由你支付，不計入本站預算' }),
-      Number(extra.cost_usd) > 0 && el('span', { class: 'cost', text: fmtUsd(extra.cost_usd), title: '這則回覆的模型費用' })),
+      ADMIN && Number(extra.cost_usd) > 0 && el('span', { class: 'cost', text: fmtUsd(extra.cost_usd), title: '這則回覆的模型費用' })),
     el('div', { class: 'msg-text', text }),
     (extra.evidence || extra.cards) && evidenceBar(
       (extra.evidence || []).map((id) => ({ key: id, label: factLabel(id, [state.charts.bazi, state.charts.ziwei]), resolve: () => findFact(id, [state.charts.bazi, state.charts.ziwei]) })),
@@ -1696,6 +1699,7 @@ function init() {
   // 站主看用量：開 /?usage=1&key=<ADMIN_TOKEN>（頁尾不再放連結）
   if (new URLSearchParams(location.search).get('usage') === '1') showUsage();
   const consBtn = $('#consistency-btn');
+  if (consBtn && !ADMIN) consBtn.hidden = true;
   if (consBtn) consBtn.addEventListener('click', requestConsistency);
 
   // 分頁
