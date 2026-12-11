@@ -31,3 +31,16 @@ services:
         value: default
       - key: PERSONA
         value: yuelao
+      # ---- 付款（PAYUNi 統一金流，收款：昱哲學力有限公司／練愛線上活動中心）----
+      - key: PAYUNI_MER_ID
+        value: U08705832       # 商店代號（不是機密）
+      - key: PAYUNI_HASH_KEY
+        sync: false            # 到 PAYUNi 後台「串接設定」複製後，自己貼到 Render，不寫進程式碼
+      - key: PAYUNI_HASH_IV
+        sync: false
+      - key: PAYUNI_SANDBOX
+        value: "0"             # 1＝測試環境（要用測試商店的金鑰）；0＝正式收款
+      - key: PUBLIC_BASE_URL
+        value: https://matchbank-yuelao.onrender.com
+      - key: ENTITLEMENT_SECRET
+        generateValue: true    # 購買憑證的簽章密鑰，Render 自動產生
