@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>命運市集・一頁式報告</title>
+  <title>相親銀行・月老合盤報告</title>
   <meta name="description" content="八字＋紫微（＋姓名學）＋六段解讀，一頁列印／存 PDF">
   <meta name="color-scheme" content="light">
   <link rel="stylesheet" href="style.css">
@@ -188,7 +188,7 @@
         const b = chart.birth || birth;                      // 後端回的 birth.place 可能帶日光節約時間說明
         const tz = b.tz_offset_hours != null ? `UTC${b.tz_offset_hours >= 0 ? '+' : ''}${b.tz_offset_hours}${b.dst_hours ? `（含日光節約 ${b.dst_hours} 小時）` : ''}` : '';
         return el('div', { class: 'report-head' },
-          el('h1', {}, '☯ 命運市集', el('small', { text: '命理報告' })),
+          el('h1', {}, '☯ 相親銀行', el('small', { text: '月老合盤報告' })),
           el('p', { class: 'who', text: describe(b) }),
           el('p', { class: 'meta', text: [b.place ? `出生地 ${b.place}` : null, b.longitude != null ? `經度 ${b.longitude}` : null, tz].filter(Boolean).join('　') }),
           el('p', { class: 'meta' }, chart.cast_at ? `排盤 ${String(chart.cast_at).replace('T', ' ').slice(0, 16)}` : '', chart.school && chart.school.title ? el('span', {}, '　流派 ', el('span', { class: 'school-title', text: chart.school.title, title: chart.school.summary || '' })) : ''));
@@ -335,7 +335,7 @@
         if (charts.xiaoliuren && q.get('xiaoliuren') === '1') await readingBlock('xiaoliuren', '小六壬', birth, charts, extra);   // 小六壬解讀要網址帶 xiaoliuren=1（多一次 AI 費用）
         if (charts.liuren) await readingBlock('liuren', '大六壬', birth, charts, extra);   // 大六壬（12-7）
         const disclaimer = (r1 && r1.disclaimer) || (r2 && r2.disclaimer) || (r3 && r3.disclaimer) || '本報告依命盤事實與程式規則產生，僅供參考，不構成醫療、投資、法律建議。';
-        root.append(el('div', { class: 'report-foot' }, el('p', { class: 'disclaimer', text: disclaimer }), el('p', { class: 'hint', text: `命運市集・${new Date().toLocaleString('zh-TW', { hour12: false })} 產生${MOCK ? '・mock 模式（假資料）' : ''}` })));
+        root.append(el('div', { class: 'report-foot' }, el('p', { class: 'disclaimer', text: disclaimer }), el('p', { class: 'hint', text: `相親銀行・${new Date().toLocaleString('zh-TW', { hour12: false })} 產生${MOCK ? '・mock 模式（假資料）' : ''}` })));
         setStatus('完成，可按「列印／存 PDF」。');
       }
       document.addEventListener('DOMContentLoaded', main);
