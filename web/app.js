@@ -1102,6 +1102,7 @@ async function requestReading(focus) {
   let birth;
   try { birth = readBirth($('#birth-form')); } catch (e) { notice(e.message, 'error'); return; }
   if (!llmGuard()) return;
+  if (!(await ensureLead('reading'))) return;
   const body = { system: state.readingSystem, birth, ...schoolPayload(), ...llmPayload() };
   if (focus) body.focus = focus;
   const sentSchool = schoolCurrentInfo();
@@ -1236,6 +1237,32 @@ function renderSynastry(syn) {
   );
 }
 
+/** 相親銀行：留資料解鎖（AI 解讀、合盤、對話）。表單在 Tally，送出後記在這個瀏覽器，下次不用再填。
+ *  只帶來源與動作，不把生辰放進網址。Tally 載不進來時改開新分頁，不擋住使用者。 */
+const LEAD_FORM_ID = '5Xd9go';
+const LEAD_KEY = 'matchbank.lead.unlocked';
+function leadUnlocked() { try { return localStorage.getItem(LEAD_KEY) === '1'; } catch (e) { return false; } }
+function setLeadUnlocked() { try { localStorage.setItem(LEAD_KEY, '1'); } catch (e) { /* 瀏覽器不給存就這次有效 */ } }
+let leadSessionUnlocked = false;
+function ensureLead(action) {
+  if (leadSessionUnlocked || leadUnlocked()) return Promise.resolve(true);
+  if (!window.Tally || typeof window.Tally.openPopup !== 'function') {
+    window.open(`https://tally.so/r/${LEAD_FORM_ID}?source=yuelao&unlock=${encodeURIComponent(action)}`, '_blank', 'noopener');
+    notice('請在新開的視窗留下聯絡方式，送出後回到這裡再按一次。', 'info');
+    leadSessionUnlocked = true;          // 下一次按就放行（Tally 腳本被擋時的退路）
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    let done = false;
+    window.Tally.openPopup(LEAD_FORM_ID, {
+      layout: 'modal', width: 520, autoClose: 2500,
+      hiddenFields: { source: 'yuelao', unlock: action },
+      onSubmit: () => { done = true; leadSessionUnlocked = true; setLeadUnlocked(); },
+      onClose: () => resolve(done),
+    });
+  });
+}
+
 /** 合盤比對項目卡；chartsFor(who) 決定 evidence 要去哪幾張盤找事實 */
 function renderSynastryItem(it, syn, who, chartsFor) {
   return el('div', { class: `card item k-${it.kind}` },
@@ -1286,6 +1313,7 @@ async function requestSynastry() {
   let a, b;
   try { a = readBirth($('#birth-form')); b = readBirth($('#birth-form-b')); } catch (e) { notice(e.message + '（兩個人的出生日期都要填）', 'error'); return; }
   if (!llmGuard()) return;
+  if (!(await ensureLead('synastry'))) return;
   setBusy(btn, true, '合盤中…');
   notice('');
   try {
@@ -1356,6 +1384,7 @@ async function sendChat(message) {
     Object.assign(body, schoolPayload());          // 第一句才排盤，流派跟著送；之後只靠 session_id
   }
   if (!llmGuard()) return;
+  if (!(await ensureLead('chat'))) return;
   Object.assign(body, llmPayload());               // 自帶金鑰：伺服器不保存，所以每一句都要帶
   chatMessage('user', message);
   const pending = chatMessage('bot pending', '…');
