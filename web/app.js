@@ -453,6 +453,43 @@ function describeBirth(b) {
   return `${b.name || '命主'}・${b.birth_date}${b.birth_time ? ' ' + b.birth_time : '（時辰不明）'}${b.place ? '・' + b.place : ''}`;
 }
 
+/** 出生日期改成「年／月／日」三個下拉選單（iPad 的日期轉輪很難選年份）。
+ *  原本的 birth_date 欄位留著（改成隱藏），選單一變就寫回去，其他程式照舊讀它。 */
+function setupDateSelects(form) {
+  const input = form.elements.birth_date;
+  if (!input || input.dataset.selects) return;
+  input.dataset.selects = '1';
+  input.type = 'hidden';
+  const thisYear = new Date().getFullYear();
+  const opt = (v, t) => el('option', { value: v, text: t });
+  const y = el('select', { 'aria-label': '出生年' }, opt('', '年'));
+  for (let i = thisYear; i >= 1920; i--) y.append(opt(String(i), i > 1911 ? `${i}（民${i - 1911}）` : String(i)));
+  const m = el('select', { 'aria-label': '出生月' }, opt('', '月'));
+  for (let i = 1; i <= 12; i++) m.append(opt(String(i).padStart(2, '0'), `${i}月`));
+  const d = el('select', { 'aria-label': '出生日' }, opt('', '日'));
+  const fillDays = () => {
+    const n = y.value && m.value ? new Date(Number(y.value), Number(m.value), 0).getDate() : 31;
+    const keep = d.value;
+    while (d.options.length > 1) d.remove(1);
+    for (let i = 1; i <= n; i++) d.append(opt(String(i).padStart(2, '0'), `${i}日`));
+    d.value = keep && Number(keep) <= n ? keep : '';
+  };
+  const write = () => {
+    fillDays();
+    const v = y.value && m.value && d.value ? `${y.value}-${m.value}-${d.value}` : '';
+    if (v !== input.value) { input.value = v; input.dispatchEvent(new Event('change', { bubbles: true })); }
+  };
+  [y, m, d].forEach((s) => s.addEventListener('change', write));
+  input.syncSelects = () => {
+    const [yy, mm, dd] = (input.value || '').split('-');
+    if (yy && !y.querySelector(`option[value="${yy}"]`)) y.append(opt(yy, yy));
+    y.value = yy || ''; m.value = mm || ''; fillDays(); d.value = dd || '';
+  };
+  input.after(el('span', { class: 'date-selects' }, y, m, d));
+  fillDays();
+  input.syncSelects();
+}
+
 /** 記住第一個人的表單（純方便，失敗就算了） */
 function rememberForm(form, key) {
   try { localStorage.setItem(key, JSON.stringify(Object.fromEntries(new FormData(form)))); } catch { /* 忽略 */ }
@@ -1124,7 +1161,6 @@ async function requestReading(focus) {
   let birth;
   try { birth = readBirth($('#birth-form')); } catch (e) { notice(e.message, 'error'); return; }
   if (!llmGuard()) return;
-  if (!(await ensureLead('reading'))) return;
   const body = { system: state.readingSystem, birth, ...schoolPayload(), ...llmPayload() };
   if (focus) body.focus = focus;
   const sentSchool = schoolCurrentInfo();
@@ -1151,6 +1187,7 @@ async function requestReading(focus) {
     ].filter(Boolean) : [];
     renderReading(reading, null, extra.length ? '八字的看法' : null);
     for (const [sys, title, wait, label] of extra) await appendReadingPart(sys, title, wait, label, birth, focus, area);
+    if (!ADMIN) area.append(moreDetailCard());
   } catch (e) {
     clear(area).append(el('p', { class: 'empty', text: explainError(e) }));
     if (e instanceof ApiError && e.code === 'needs_birth_time') {
@@ -1335,7 +1372,6 @@ function renderPremium() {
 
 async function buyPremium(product, btn) {
   if (!$('#premium-agree').checked) { notice('請先勾選同意下方的購買說明。', 'error'); $('#premium-agree').focus(); return; }
-  if (!(await ensureLead('premium'))) return;
   setBusy(btn, true, '前往付款…');
   try {
     const r = await request('/api/pay/create', { method: 'POST', body: { product, agree: true } });
@@ -1434,8 +1470,42 @@ const LEAD_KEY = 'matchbank.lead.unlocked';
 function leadUnlocked() { try { return localStorage.getItem(LEAD_KEY) === '1'; } catch (e) { return false; } }
 function setLeadUnlocked() { try { localStorage.setItem(LEAD_KEY, '1'); } catch (e) { /* 瀏覽器不給存就這次有效 */ } }
 let leadSessionUnlocked = false;
+/** 合盤、問月老：先問客人要「留資料免費用」還是「直接付費」，不直接跳表單 */
 function ensureLead(action) {
   if (leadSessionUnlocked || leadUnlocked()) return Promise.resolve(true);
+  const what = { synastry: '兩人合盤', chat: '問月老' }[action] || '更詳細的解讀';
+  return new Promise((resolve) => {
+    const dlg = $('#card-dialog');
+    let picked = null;
+    const pick = (v) => { picked = v; dlg.close(); };
+    clear($('#card-dialog-body')).append(
+      el('h3', { text: `使用「${what}」` }),
+      el('p', { class: 'text', text: '兩種方式選一種：' }),
+      el('div', { class: 'choose-actions' },
+        el('button', { class: 'btn primary', type: 'button', text: '留下聯絡方式，免費使用', onclick: () => pick('lead') }),
+        el('button', { class: 'btn', type: 'button', text: '直接付費看加值報告', onclick: () => pick('pay') })));
+    dlg.addEventListener('close', async () => {
+      if (picked === 'lead') resolve(await openLeadForm(action));
+      else { if (picked === 'pay') switchTab('premium'); resolve(false); }
+    }, { once: true });
+    dlg.showModal();
+  });
+}
+
+/** 解讀最後的「想看更詳細」卡片：留資料（專人一對一）或直接付費 */
+function moreDetailCard() {
+  return el('div', { class: 'card more-detail' },
+    el('h3', { text: '想看更詳細的解讀？' }),
+    el('p', { class: 'text', text: '留下聯絡方式，月老老師會一對一幫你看得更仔細；或直接購買加值報告，馬上看深度內容。' }),
+    el('div', { class: 'choose-actions' },
+      el('button', { class: 'btn primary', type: 'button', text: '留資料，請老師幫我看', onclick: () => openLeadForm('detail') }),
+      el('button', { class: 'btn', type: 'button', text: '直接付費看加值報告', onclick: () => switchTab('premium') })));
+}
+
+function openLeadForm(action) {
+  if (leadSessionUnlocked || leadUnlocked()) {
+    if (action === 'detail') { notice('已收到你的資料，老師會盡快聯絡你。', 'info'); return Promise.resolve(true); }
+  }
   if (!window.Tally || typeof window.Tally.openPopup !== 'function') {
     window.open(`https://tally.so/r/${LEAD_FORM_ID}?source=yuelao&unlock=${encodeURIComponent(action)}`, '_blank', 'noopener');
     notice('請在新開的視窗留下聯絡方式，送出後回到這裡再按一次。', 'info');
@@ -1775,8 +1845,11 @@ function init() {
   setupPlaceField(formA);
   setupPlaceField(formB);
   loadCities();
+  setupDateSelects(formA);
+  setupDateSelects(formB);
   restoreForm(formA, 'bof.birth.a');
   restoreForm(formB, 'bof.birth.b');
+  formA.elements.birth_date.syncSelects(); formB.elements.birth_date.syncSelects();
   const reportBtn = $('#report-btn');
   if (reportBtn) reportBtn.addEventListener('click', () => openReport(formA));
   formA.addEventListener('submit', (e) => {
@@ -1807,6 +1880,7 @@ function init() {
     const b2 = window.MOCK_DATA.bazi_b.birth;
     formB.elements.name.value = b2.name || ''; formB.elements.birth_date.value = b2.birth_date; formB.elements.birth_time.value = (b2.birth_time || '').slice(0, 5);
     formB.elements.gender.value = b2.gender || ''; formB.elements.place.value = b2.place || ''; formB.elements.longitude.value = b2.longitude ?? '';
+    formA.elements.birth_date.syncSelects(); formB.elements.birth_date.syncSelects();
   }
 
   loadPersona();

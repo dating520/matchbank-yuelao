@@ -971,3 +971,10 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .promo-banner { grid-column: 1 / -1; margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: rgba(208,70,58,.15); border: 1px solid var(--cinnabar, #d0463a); }
 .reading-part { margin-top: 28px; }
 .reading-part-title { font-family: var(--serif); font-size: 1.2rem; margin: 18px 0 10px; border-left: 4px solid var(--cinnabar, #d0463a); padding-left: 10px; }
+.date-selects { display: flex; gap: 6px; }
+.date-selects select { flex: 1 1 0; min-width: 0; }
+.date-selects select:first-child { flex: 1.6 1 0; }
+.choose-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.more-detail { margin-top: 24px; border-color: var(--gold); }
+.birth-form label:has(.date-selects) { grid-column: span 2; }
+.date-selects select { padding-top: 9px; padding-bottom: 9px; }
