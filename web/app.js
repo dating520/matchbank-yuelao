@@ -171,7 +171,7 @@ function explainError(err) {
   if (!(err instanceof ApiError)) return err.message || String(err);
   if (err.status === 429) return entValid('unlimited_chat') ? (err.message || '今日 AI 額度已用完，明天再來。') : '今日免費次數已用完，明天再來；或到「加值報告」開通 30 天無限追問。';
   if (err.status === 402) { switchTab('premium'); return err.message || '這是付費功能，請先購買。'; }
-  if (err.status === 503) return '命理師暫時休息中，請稍後再試。';
+  if (err.status === 503) return '月老暫時休息中，請稍後再試。';
   if (err.status === 400 && err.code === 'refused') return err.data.reply || err.message;
   if (err.status === 422 && err.code === 'needs_birth_time' && err.data && err.data.system === 'meihua') return err.message || '梅花易數需要出生時辰。';
   if (err.status === 422 && err.code === 'needs_birth_time') return '紫微斗數需要出生時辰。';
@@ -1113,10 +1113,10 @@ async function requestReading(focus) {
   const body = { system: state.readingSystem, birth, ...schoolPayload(), ...llmPayload() };
   if (focus) body.focus = focus;
   const sentSchool = schoolCurrentInfo();
-  setBusy(btn, true, '命理師思考中…');
+  setBusy(btn, true, '月老思考中…');
   notice('');
   const box = el('div', { class: 'stream-box' });
-  clear(area).append(el('div', { class: 'card' }, el('h3', { text: '命理師正在細看命盤…' }), box));
+  clear(area).append(el('div', { class: 'card' }, el('h3', { text: '月老正在看你的命盤…' }), box));
   const onDelta = (t) => { box.append(t); };
   try {
     let reading;
@@ -1564,7 +1564,7 @@ async function loadPersona() {
   try {
     const p = await request(API.persona);
     state.persona = p;
-    const name = p.name || p.persona || '命理師';
+    const name = p.name || p.persona || '月老';
     const greeting = p.greeting || p.opening || p.intro || '';
     $('#persona-line').textContent = `${name}${p.title ? '・' + p.title : ''}${greeting ? '：' + greeting : ''}`;
     chatMessage('bot', greeting || `我是${name}。`);
@@ -1591,7 +1591,7 @@ function renderAiStatus() {
   if (!ADMIN) {
     const m = state.health && state.health.maintenance;
     box.hidden = !m;
-    if (m) { box.className = 'ai-status down'; box.replaceChildren(el('span', { class: 'dot' }), document.createTextNode('命理師暫時休息中，請稍後再來')); }
+    if (m) { box.className = 'ai-status down'; box.replaceChildren(el('span', { class: 'dot' }), document.createTextNode('月老暫時休息中，請稍後再來')); }
     return;
   }
   box.hidden = false;
@@ -1618,7 +1618,7 @@ function renderAiStatus() {
   {
     const h = state.health;
     let cls = 'offline', text;
-    if (h.maintenance) { cls = 'down'; text = '命理師暫時休息中（維護模式）'; }
+    if (h.maintenance) { cls = 'down'; text = '月老暫時休息中（維護模式）'; }
     else if (h.backend && h.backend !== 'mock') {
       cls = 'live';
       const mi = h.model_info || {};
