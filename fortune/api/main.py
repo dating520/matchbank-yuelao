@@ -334,7 +334,12 @@ def api_synastry(req: SynastryRequest, request: Request):
 
 @app.post("/api/chat")
 def api_chat(req: ChatRequest, request: Request):
-    if (r := _count(request)):
+    if _entitled(request, "unlimited_chat"):        # 已購買「30 天無限追問」：不算每人每日次數，只守全站預算
+        try:
+            limits.check_budget()
+        except limits.LimitExceeded as e:
+            return _err(429, "rate_limited", e.reason)
+    elif (r := _count(request)):
         return r
     try:
         with _LLMCtx(req.llm):
@@ -407,4 +412,8 @@ def api_usage() -> dict[str, Any]:
 
 
 # 靜態網頁放最後，才不會蓋掉 /api
+from fortune.api.pay import entitled as _entitled  # noqa: E402
+from fortune.api.pay import router as _pay_router  # noqa: E402
+
+app.include_router(_pay_router)
 app.mount("/", StaticFiles(directory=str(ROOT / "web"), html=True), name="web")
