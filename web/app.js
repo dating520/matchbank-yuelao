@@ -150,7 +150,10 @@ async function request(path, { method = 'GET', body } = {}) {
   if (MOCK) return mockRequest(path, body);
   let res;
   try {
-    res = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+    const headers = body ? { 'Content-Type': 'application/json' } : {};
+    const ents = entTokens();
+    if (ents.length) headers['X-Entitlement'] = ents.join(',');   // 已購買憑證（付費功能、無限追問用）
+    res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   } catch (e) {
     throw new ApiError(0, { error: 'network', message: '連不上後端，請確認服務是否啟動。' });
   }
@@ -164,7 +167,8 @@ async function request(path, { method = 'GET', body } = {}) {
 /** 把 API 錯誤翻成使用者看得懂的訊息；需要時辰的 422 交給呼叫端處理 */
 function explainError(err) {
   if (!(err instanceof ApiError)) return err.message || String(err);
-  if (err.status === 429) return '今日次數已達上限，明天再來吧。';
+  if (err.status === 429) return entValid('unlimited_chat') ? (err.message || '今日 AI 額度已用完，明天再來。') : '今日免費次數已用完，明天再來；或到「加值報告」開通 30 天無限追問。';
+  if (err.status === 402) { switchTab('premium'); return err.message || '這是付費功能，請先購買。'; }
   if (err.status === 503) return '命理師暫時休息中，請稍後再試。';
   if (err.status === 400 && err.code === 'refused') return err.data.reply || err.message;
   if (err.status === 422 && err.code === 'needs_birth_time' && err.data && err.data.system === 'meihua') return err.message || '梅花易數需要出生時辰。';
@@ -1218,8 +1222,8 @@ function renderMiniChart(chart, label) {
     warningsBlock(chart.warnings));
 }
 
-function renderSynastry(syn) {
-  const area = clear($('#synastry-area'));
+function renderSynastry(syn, target) {
+  const area = clear(target || $('#synastry-area'));
   const who = { a: (syn.a && syn.a.birth && syn.a.birth.name) || '甲方', b: (syn.b && syn.b.birth && syn.b.birth.name) || '乙方' };
   const score = syn.score || {};
   append(area,
@@ -1235,6 +1239,149 @@ function renderSynastry(syn) {
     renderZiweiSynastry(syn, who),
     syn.reading && el('div', { class: 'card' }, el('h3', { text: '合盤解讀' }), el('p', { class: 'text serif', style: 'white-space: pre-wrap', text: syn.reading })),
   );
+}
+
+// ------------------------------------------------------------------ 加值報告（付費）
+/* 付款走 PAYUNi（昱哲學力有限公司）。付完 PAYUNi 帶回 /api/pay/return，那頁把「購買憑證」存進 localStorage，
+ * 之後每個請求都在 X-Entitlement 標頭帶上（見 request()）。憑證由伺服器簽章，前端只讀到期日來顯示。 */
+const ENT_KEY = 'matchbank.ent';
+const PRODUCT_INFO = {
+  deep_synastry: { icon: '💞', need: '需要填「上方第一個人」＋「合盤」分頁裡的第二個人' },
+  love_year: { icon: '🗓️', need: '用上方的出生資料；有出生時間會多一份紫微' },
+  unlimited_chat: { icon: '💬', need: '開通後到「對話」分頁直接問，不再受每天次數限制' },
+};
+function entTokens() { try { const a = JSON.parse(localStorage.getItem(ENT_KEY) || '[]'); return Array.isArray(a) ? a.filter((t) => typeof t === 'string') : []; } catch (e) { return []; } }
+function entSave(token) { try { const a = entTokens().filter((t) => t !== token); a.push(token); localStorage.setItem(ENT_KEY, JSON.stringify(a.slice(-10))); } catch (e) {} }
+function entBody(t) { try { const b = t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(b + '='.repeat((4 - b.length % 4) % 4))); } catch (e) { return null; } }
+/** 前端只用來顯示「已開通、到期日」；真正的檢查在伺服器 */
+function entValid(product) {
+  let best = null;
+  for (const t of entTokens()) { const b = entBody(t); if (b && b.p === product && b.exp * 1000 > Date.now() && (!best || b.exp > best.exp)) best = b; }
+  return best;
+}
+const fmtDate = (sec) => { const d = new Date(sec * 1000); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+
+const premium = { products: [], ready: false, sandbox: false };
+
+async function loadPremium() {
+  try { const r = await request('/api/pay/products'); Object.assign(premium, r); } catch (e) { premium.products = []; }
+  renderPremium();
+}
+
+function renderPremium() {
+  const list = clear($('#premium-products'));
+  if (!list) return;
+  if (!premium.products.length) { append(list, el('p', { class: 'empty', text: '加值報告暫時無法載入，請稍後再試。' })); return; }
+  if (premium.sandbox) append(list, el('p', { class: 'notice error', text: '⚠️ 測試模式：目前連的是 PAYUNi 測試環境，不會真的扣款。' }));
+  for (const p of premium.products) {
+    const owned = entValid(p.id);
+    const info = PRODUCT_INFO[p.id] || {};
+    const actions = owned
+      ? [el('span', { class: 'owned', text: `✅ 已開通，可用到 ${fmtDate(owned.exp)}` }),
+        p.id === 'unlimited_chat'
+          ? el('button', { class: 'btn primary', type: 'button', text: '去問月老', onclick: () => switchTab('chat') })
+          : el('button', { class: 'btn primary', type: 'button', text: '產生報告', onclick: (ev) => runPremium(p.id, ev.currentTarget) })]
+      : [el('button', { class: 'btn primary', type: 'button', text: `購買 NT$${p.amount}`, disabled: !premium.ready, title: premium.ready ? null : '線上付款設定中', onclick: (ev) => buyPremium(p.id, ev.currentTarget) })];
+    append(list, el('div', { class: `card product${owned ? ' is-owned' : ''}` },
+      el('h3', {}, `${info.icon || ''} ${p.name}`, el('span', { class: 'price', text: `NT$${p.amount}` })),
+      el('p', { class: 'text', text: p.desc }),
+      info.need && el('p', { class: 'hint', text: info.need }),
+      el('div', { class: 'product-actions' }, actions)));
+  }
+}
+
+async function buyPremium(product, btn) {
+  if (!$('#premium-agree').checked) { notice('請先勾選同意下方的購買說明。', 'error'); $('#premium-agree').focus(); return; }
+  if (!(await ensureLead('premium'))) return;
+  setBusy(btn, true, '前往付款…');
+  try {
+    const r = await request('/api/pay/create', { method: 'POST', body: { product, agree: true } });
+    try { localStorage.setItem('matchbank.pendingTrade', r.trade_no); } catch (e) {}
+    const f = el('form', { method: 'POST', action: r.action, style: 'display:none' });
+    for (const [k, v] of Object.entries(r.fields)) f.appendChild(el('input', { type: 'hidden', name: k, value: v }));
+    document.body.appendChild(f);
+    f.submit();
+  } catch (e) {
+    notice(explainError(e), 'error');
+    setBusy(btn, false);
+  }
+}
+
+async function restorePremium(ev) {
+  ev.preventDefault();
+  const input = $('#restore-input');
+  const tn = (input.value || '').trim().toUpperCase();
+  if (!/^YL[A-Z]{2}[0-9A-Z]{6,16}$/.test(tn)) { notice('訂單編號是 YL 開頭的英數字，付款成功頁和 PAYUNi 寄的信裡都有。', 'error'); return; }
+  const btn = $('#restore-btn');
+  setBusy(btn, true, '查詢中…');
+  try {
+    const r = await request('/api/pay/restore', { method: 'POST', body: { trade_no: tn } });
+    entSave(r.token);
+    input.value = '';
+    notice('已恢復購買。', 'ok');
+    renderPremium();
+  } catch (e) { notice(explainError(e), 'error'); } finally { setBusy(btn, false); }
+}
+
+function renderPremiumReading(reading, title) {
+  if (!reading) return null;
+  if (reading.skipped) return el('div', { class: 'card' }, el('h3', { text: title }), el('p', { class: 'hint', text: reading.skipped }));
+  return el('div', { class: 'premium-reading' },
+    el('h2', { class: 'premium-sub', text: title }),
+    renderChecks(reading.checks),
+    (reading.sections || []).map((s) => el('div', { class: `card section dir-${s.direction || '平'}` },
+      el('h3', {}, s.title || s.key, el('span', { class: `dir dir-tag-${s.direction || '平'}`, text: s.direction || '—' })),
+      el('p', { class: 'text', text: s.text }))),
+    reading.disclaimer && el('p', { class: 'disclaimer', text: reading.disclaimer }));
+}
+
+async function runPremium(product, btn) {
+  const area = clear($('#premium-report'));
+  let body;
+  try {
+    if (product === 'deep_synastry') body = { a: readBirth($('#birth-form')), b: readBirth($('#birth-form-b')) };
+    else body = { birth: readBirth($('#birth-form')) };
+  } catch (e) {
+    notice(product === 'deep_synastry' ? '請先填好兩個人的出生日期（第一個人在上方、第二個人在「合盤」分頁）。' : '請先在上方填好出生資料。', 'error');
+    $('#birth-panel').open = true; return;
+  }
+  setBusy(btn, true, '月老寫報告中（約 1 分鐘）…');
+  append(area, el('p', { class: 'empty', text: '月老正在細看你的盤，請稍候約一分鐘，不要關掉這頁…' }));
+  try {
+    const r = await request(`/api/premium/${product}`, { method: 'POST', body });
+    clear(area);
+    const nameA = body.a ? (body.a.name || '甲方') : (body.birth.name || '你');
+    if (product === 'love_year') {
+      append(area, el('h2', { class: 'premium-title', text: `${nameA}的 ${r.year} 感情流年報告` }),
+        renderPremiumReading(r.bazi, '八字看 2027'), renderPremiumReading(r.ziwei, '紫微看 2027'));
+    } else {
+      const nameB = body.b.name || '乙方';
+      const synBox = el('div', {});
+      append(area, el('h2', { class: 'premium-title', text: `${nameA} × ${nameB}　深度合盤報告` }), synBox,
+        renderPremiumReading(r.a, `${nameA}的感情個性`), renderPremiumReading(r.b, `${nameB}的感情個性`));
+      renderSynastry(r.synastry, synBox);
+    }
+    append(area, el('div', { class: 'product-actions no-print' },
+      el('button', { class: 'btn', type: 'button', text: '列印／存 PDF', onclick: () => window.print() })));
+    area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    clear(area);
+    notice(explainError(e), 'error');
+  } finally { setBusy(btn, false); }
+}
+
+function initPremium() {
+  const form = $('#restore-form');
+  if (form) form.addEventListener('submit', restorePremium);
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('paid') || location.hash === '#premium') {
+    switchTab('premium');
+    if (qs.get('paid')) {
+      notice('付款成功，已開通！' + (qs.get('paid') === 'unlimited_chat' ? '到「對話」分頁就能一直問月老。' : '按「產生報告」就能看。'), 'ok');
+      history.replaceState(null, '', location.pathname + '#premium');
+    }
+  }
+  loadPremium();
 }
 
 /** 相親銀行：留資料解鎖（AI 解讀、合盤、對話）。表單在 Tally，送出後記在這個瀏覽器，下次不用再填。
@@ -1550,6 +1697,7 @@ function init() {
 
   // 分頁
   $$('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+  initPremium();
   // 排盤系統切換
   $$('#chart-system-seg .seg-btn').forEach((b) => b.addEventListener('click', () => {
     state.chartSystem = b.dataset.system;
