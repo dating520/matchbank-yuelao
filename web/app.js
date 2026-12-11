@@ -1251,7 +1251,7 @@ const ENT_KEY = 'matchbank.ent';
 const PRODUCT_INFO = {
   deep_synastry: { icon: '💞', need: '需要填「上方第一個人」＋「合盤」分頁裡的第二個人' },
   love_year: { icon: '🗓️', need: '用上方的出生資料；有出生時間會多一份紫微' },
-  unlimited_chat: { icon: '💬', need: '開通後到「對話」分頁直接問，不再受每天次數限制' },
+  unlimited_chat: { icon: '💬', need: '開通後到「問月老」分頁直接問，不再受每天次數限制' },
 };
 function entTokens() { try { const a = JSON.parse(localStorage.getItem(ENT_KEY) || '[]'); return Array.isArray(a) ? a.filter((t) => typeof t === 'string') : []; } catch (e) { return []; } }
 function entSave(token) { try { const a = entTokens().filter((t) => t !== token); a.push(token); localStorage.setItem(ENT_KEY, JSON.stringify(a.slice(-10))); } catch (e) {} }
@@ -1380,7 +1380,7 @@ function initPremium() {
   if (qs.get('paid') || location.hash === '#premium') {
     switchTab('premium');
     if (qs.get('paid')) {
-      notice('付款成功，已開通！' + (qs.get('paid') === 'unlimited_chat' ? '到「對話」分頁就能一直問月老。' : '按「產生報告」就能看。'), 'ok');
+      notice('付款成功，已開通！' + (qs.get('paid') === 'unlimited_chat' ? '到「問月老」分頁就能一直問。' : '按「產生報告」就能看。'), 'ok');
       history.replaceState(null, '', location.pathname + '#premium');
     }
   }
@@ -1587,6 +1587,14 @@ async function loadAiStatus() {
 function renderAiStatus() {
   const box = $('#ai-status');
   if (!box) return;
+  // 客人只在維護中才看到狀態列；模型名稱只給站主看
+  if (!ADMIN) {
+    const m = state.health && state.health.maintenance;
+    box.hidden = !m;
+    if (m) { box.className = 'ai-status down'; box.replaceChildren(el('span', { class: 'dot' }), document.createTextNode('命理師暫時休息中，請稍後再來')); }
+    return;
+  }
+  box.hidden = false;
   box.onclick = null; box.style.cursor = '';
   if (llmActive()) {
     const entry = llmBackendEntry() || {};

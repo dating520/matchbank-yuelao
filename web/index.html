@@ -98,7 +98,7 @@
       <h1 class="brand"><span class="brand-mark">☯</span> 相親銀行 <small>月老合盤</small></h1>
       <p class="brand-tagline">免費八字、紫微斗數合盤，AI 月老幫你看兩人合不合</p>
       <p class="persona-line" id="persona-line">命理師準備中…</p>
-      <p class="ai-status" id="ai-status" title="解讀後端狀態（來自 /api/health）"><span class="dot"></span>連線中…</p>
+      <p class="ai-status" id="ai-status" hidden title="解讀後端狀態（來自 /api/health）"><span class="dot"></span>連線中…</p>
     </div>
   </header>
 
@@ -208,7 +208,7 @@
       <button class="tab active" role="tab" data-tab="cast" aria-selected="true">排盤</button>
       <button class="tab" role="tab" data-tab="reading">解讀</button>
       <button class="tab" role="tab" data-tab="synastry">合盤</button>
-      <button class="tab" role="tab" data-tab="chat">對話</button>
+      <button class="tab" role="tab" data-tab="chat">問月老</button>
       <button class="tab tab-premium" role="tab" data-tab="premium">加值報告</button>
     </nav>
 
@@ -295,6 +295,7 @@
 
     <!-- 4. 對話 -->
     <section class="tab-panel" id="tab-chat" role="tabpanel">
+      <p class="hint chat-intro">排好盤之後，可以直接打字問月老：解讀看不懂的地方、感情或合盤的疑問都可以問。</p>
       <div class="chat-window" id="chat-window"></div>
       <div class="chat-suggestions" id="chat-suggestions"></div>
       <form id="chat-form" class="chat-form">
@@ -338,7 +339,7 @@
         <ol>
           <li>在上方「出生資料」填自己的出生日期（時間、出生地可留空），按「排盤」。</li>
           <li>切到「合盤」分頁，填另一半或心儀對象的出生日期，按「合盤」。</li>
-          <li>看 AI 月老的合盤解讀，有疑問可以到「對話」分頁繼續問。</li>
+          <li>看 AI 月老的合盤解讀，有疑問可以到「問月老」分頁繼續問。</li>
         </ol>
       </div>
       <div class="card">
