@@ -55,7 +55,7 @@ def entitled(request: Request, product: str) -> dict | None:
 @router.get("/api/pay/products")
 def products():
     return {"ready": payuni.ready(), "sandbox": payuni.config()["sandbox"],
-            "products": [{"id": k, **v} for k, v in ent.PRODUCTS.items()]}
+            "promo": ent.promo_active(), "promo_end": ent.PROMO_END, "products": ent.catalog()}
 
 
 class CreateReq(BaseModel):
@@ -75,7 +75,7 @@ def create(req: CreateReq, request: Request):
     trade_no = ent.new_trade_no(req.product)
     base = _base(request)
     try:
-        form = payuni.build_upp(trade_no=trade_no, amount=p["amount"], prod_desc=f"相親銀行月老合盤－{p['name']}",
+        form = payuni.build_upp(trade_no=trade_no, amount=ent.price(req.product), prod_desc=f"相親銀行月老合盤－{p['name']}",
                                 return_url=f"{base}/api/pay/return", notify_url=f"{base}/api/pay/notify")
     except payuni.PayuniError as e:
         return _err(503, "pay_not_ready", str(e))
@@ -97,7 +97,7 @@ def _paid_ok(res: dict) -> tuple[str | None, str]:
         amt = int(float(res.get("TradeAmt", "0")))
     except ValueError:
         amt = 0
-    if amt != ent.PRODUCTS[product]["amount"]:
+    if amt not in ent.valid_amounts(product):
         return None, "金額不符"
     return product, trade_no
 
@@ -145,9 +145,9 @@ async def pay_return(request: Request):
     if not product:
         return HTMLResponse(_RETURN_PAGE.format(title="付款沒有完成", body=html.escape(info) + "。若已扣款，請把訂單編號 <code>"
                                                 + html.escape(res.get("MerTradeNo", "")) + "</code> 傳給我們。", script=""))
-    token = ent.issue(product, info, _paid_at(res))
+    tokens = [ent.issue(g, info, _paid_at(res)) for g in ent.grants(product)]
     name = ent.PRODUCTS[product]["name"]
-    script = ("try{var k='matchbank.ent',a=JSON.parse(localStorage.getItem(k)||'[]');a.push(" + json.dumps(token)
+    script = ("try{var k='matchbank.ent',a=JSON.parse(localStorage.getItem(k)||'[]');a.push.apply(a," + json.dumps(tokens)
               + ");localStorage.setItem(k,JSON.stringify(a.slice(-10)));localStorage.setItem('matchbank.lastTrade'," + json.dumps(info)
               + ");}catch(e){}setTimeout(function(){location.href='/?paid=" + product + "#premium'},1500);")
     return HTMLResponse(_RETURN_PAGE.format(title="付款成功，謝謝你！", body=f"已開通「{html.escape(name)}」。<br>訂單編號 <code>{html.escape(info)}</code>（換手機時可用它恢復）。<br>正在帶你回去…", script=script))
@@ -182,10 +182,10 @@ def restore(req: RestoreReq):
     product, info = _paid_ok(res)
     if not product:
         return _err(404, "not_paid", f"查不到這筆的付款成功紀錄（{info}）")
-    token = ent.issue(product, info, _paid_at(res))
-    if not ent.verify(token, product):
+    tokens = [ent.issue(g, info, _paid_at(res)) for g in ent.grants(product)]
+    if not ent.verify(tokens[0], ent.grants(product)[0]):
         return _err(410, "expired", "這筆購買已超過 30 天期限")
-    return {"product": product, "token": token}
+    return {"product": product, "token": tokens[0], "tokens": tokens}
 
 
 # ---------- 付費商品 ----------
