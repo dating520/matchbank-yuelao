@@ -1646,7 +1646,8 @@ async function showUsage() {
   const link = $('#usage-link');
   if (link) link.setAttribute('aria-busy', 'true');
   try {
-    const u = await request(API.usage);
+    const adminKey = new URLSearchParams(location.search).get('key') || '';
+    const u = await request(MOCK ? API.usage : API.usage + '?key=' + encodeURIComponent(adminKey));
     const log = u.cost_log || {};
     const byModel = Object.entries(log.by_model || {});
     const rows = (Array.isArray(log.rows) ? log.rows : []).slice(-5).reverse();
@@ -1692,6 +1693,8 @@ function init() {
   loadLlmBackends();
   const usageLink = $('#usage-link');
   if (usageLink) usageLink.addEventListener('click', (e) => { e.preventDefault(); showUsage(); });
+  // 站主看用量：開 /?usage=1&key=<ADMIN_TOKEN>（頁尾不再放連結）
+  if (new URLSearchParams(location.search).get('usage') === '1') showUsage();
   const consBtn = $('#consistency-btn');
   if (consBtn) consBtn.addEventListener('click', requestConsistency);
 
