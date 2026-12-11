@@ -42,9 +42,10 @@
         "provider": { "@id": "https://www.matchbank.com.tw/#org" },
         "offers": [
           { "@type": "Offer", "name": "排盤與 AI 月老解讀、合盤、對話", "price": "0", "priceCurrency": "TWD" },
-          { "@type": "Offer", "name": "深度合盤報告", "price": "199", "priceCurrency": "TWD" },
-          { "@type": "Offer", "name": "2027 感情流年報告", "price": "199", "priceCurrency": "TWD" },
-          { "@type": "Offer", "name": "30 天無限追問月老", "price": "199", "priceCurrency": "TWD" }
+          { "@type": "Offer", "name": "深度合盤報告", "price": "399", "priceCurrency": "TWD" },
+          { "@type": "Offer", "name": "2027 感情流年報告", "price": "299", "priceCurrency": "TWD" },
+          { "@type": "Offer", "name": "30 天無限追問月老", "price": "299", "priceCurrency": "TWD" },
+          { "@type": "Offer", "name": "三合一超值組", "price": "699", "priceCurrency": "TWD" }
         ]
       },
       {
@@ -54,7 +55,7 @@
           { "@type": "Question", "name": "月老合盤是什麼？",
             "acceptedAnswer": { "@type": "Answer", "text": "月老合盤是相親銀行提供的免費線上工具。輸入兩個人的出生日期，系統會用八字和紫微斗數各自排盤，再由 AI 月老比較兩張命盤，說明兩人的個性哪裡互補、哪裡容易摩擦，以及相處時要注意什麼。" } },
           { "@type": "Question", "name": "月老合盤要付費嗎？",
-            "acceptedAnswer": { "@type": "Answer", "text": "排盤完全免費，不用留資料。想看 AI 月老解讀、兩人合盤或和月老對話，只要先填一次基本資料就能免費使用。想看得更細，可以加購深度合盤報告、2027 感情流年報告或 30 天無限追問月老，每份 NT$199。" } },
+            "acceptedAnswer": { "@type": "Answer", "text": "排盤完全免費，不用留資料。想看 AI 月老解讀、兩人合盤或和月老對話，只要先填一次基本資料就能免費使用。想看得更細，可以加購深度合盤報告（NT$399）、2027 感情流年報告（NT$299）或 30 天無限追問月老（NT$299），三樣一起買的三合一組合 NT$699；2026/12/31 前上線優惠，單項 NT$199、三合一 NT$499。" } },
             { "@type": "Question", "name": "不知道出生時間可以合盤嗎？",
             "acceptedAnswer": { "@type": "Answer", "text": "可以。出生時間留空也能排盤和合盤，只是和時辰有關的部分（例如八字的時柱、紫微斗數的命宮位置）會比較粗略，解讀會以年、月、日為主。" } },
           { "@type": "Question", "name": "八字合盤和紫微合盤有什麼不同？",
@@ -219,10 +220,10 @@
           <button class="seg-btn active" data-system="bazi">八字</button>
           <button class="seg-btn" data-system="ziwei">紫微</button>
           <button class="seg-btn" data-system="xingming">姓名</button>
-          <button class="seg-btn" data-system="meihua">梅花</button>
-          <button class="seg-btn" data-system="astrology">占星</button>
-          <button class="seg-btn" data-system="xiaoliuren" title="小六壬：以出生資料的日期時間起課（問事請填問事當下）">小六壬</button>
-          <button class="seg-btn" data-system="liuren">六壬</button>
+          <button class="seg-btn admin-only" hidden data-system="meihua">梅花</button>
+          <button class="seg-btn admin-only" hidden data-system="astrology">占星</button>
+          <button class="seg-btn admin-only" hidden data-system="xiaoliuren" title="小六壬：以出生資料的日期時間起課（問事請填問事當下）">小六壬</button>
+          <button class="seg-btn admin-only" hidden data-system="liuren">六壬</button>
         </div>
         <div class="toolbar-right">
           <button class="btn" id="export-png" disabled>匯出 PNG</button>
@@ -242,10 +243,10 @@
           <button type="button" class="seg-btn active" data-system="bazi">八字</button>
           <button type="button" class="seg-btn" data-system="ziwei">紫微</button>
           <button type="button" class="seg-btn" data-system="xingming">姓名</button>
-          <button type="button" class="seg-btn" data-system="meihua">梅花</button>
-          <button type="button" class="seg-btn" data-system="astrology">占星</button>
-          <button type="button" class="seg-btn" data-system="xiaoliuren">小六壬</button>
-          <button type="button" class="seg-btn" data-system="liuren">六壬</button>
+          <button type="button" class="seg-btn admin-only" hidden data-system="meihua">梅花</button>
+          <button type="button" class="seg-btn admin-only" hidden data-system="astrology">占星</button>
+          <button type="button" class="seg-btn admin-only" hidden data-system="xiaoliuren">小六壬</button>
+          <button type="button" class="seg-btn admin-only" hidden data-system="liuren">六壬</button>
         </div>
         <input name="focus" placeholder="想問的重點（可留空），例：今年換工作合適嗎？">
         <button type="submit" class="btn primary" id="reading-btn">請月老解讀</button>
@@ -306,7 +307,7 @@
     <!-- 5. 加值報告（付費） -->
     <section class="tab-panel" id="tab-premium" role="tabpanel">
       <div class="no-print">
-        <p class="premium-intro">免費解讀看的是大方向；想看得更細，可以加購月老的深度報告。每份 NT$199，付款後馬上開通。</p>
+        <p class="premium-intro">免費解讀看的是大方向；想看得更細，可以加購月老的深度報告，付款後馬上開通。</p>
         <div id="premium-products" class="premium-products"><p class="empty">載入中…</p></div>
         <div class="card premium-terms">
           <h3>購買說明</h3>
@@ -356,7 +357,7 @@
     <h2 id="faq">常見問題</h2>
     <div class="faq">
       <details><summary>月老合盤是什麼？</summary><p>月老合盤是相親銀行提供的免費線上工具。輸入兩個人的出生日期，系統會用八字和紫微斗數各自排盤，再由 AI 月老比較兩張命盤，說明兩人的個性哪裡互補、哪裡容易摩擦，以及相處時要注意什麼。</p></details>
-      <details><summary>月老合盤要付費嗎？</summary><p>排盤完全免費，不用留資料。想看 AI 月老解讀、兩人合盤或和月老對話，只要先填一次基本資料就能免費使用。想看得更細，可以加購深度合盤報告、2027 感情流年報告或 30 天無限追問月老，每份 NT$199。</p></details>
+      <details><summary>月老合盤要付費嗎？</summary><p>排盤完全免費，不用留資料。想看 AI 月老解讀、兩人合盤或和月老對話，只要先填一次基本資料就能免費使用。想看得更細，可以加購深度合盤報告（NT$399）、2027 感情流年報告（NT$299）或 30 天無限追問月老（NT$299），三樣一起買的三合一組合 NT$699；2026/12/31 前上線優惠，單項 NT$199、三合一 NT$499。</p></details>
       <details><summary>不知道出生時間可以合盤嗎？</summary><p>可以。出生時間留空也能排盤和合盤，只是和時辰有關的部分（例如八字的時柱、紫微斗數的命宮位置）會比較粗略，解讀會以年、月、日為主。</p></details>
       <details><summary>八字合盤和紫微合盤有什麼不同？</summary><p>八字合盤看兩人五行強弱、日主與十神的互動，適合看個性和能量是否互補；紫微斗數合盤看夫妻宮、福德宮等宮位與主星，適合看感情觀和相處模式。月老合盤兩種都會排，可以互相對照。</p></details>
       <details><summary>合盤結果準嗎？可以決定要不要在一起嗎？</summary><p>月老合盤依照可查核的排盤規則計算，解讀會列出依據，但結果只是參考和自我探索，不作為交往或婚姻決定的依據。兩個人合不合，最終還是要實際相處、好好溝通。</p></details>

@@ -1103,6 +1103,20 @@ function renderReading(reading) {
   $('#print-reading').disabled = false;
 }
 
+/** 排好盤後點「解讀」分頁或切換八字／紫微／姓名，就直接請月老解讀；同一份資料同一系統只自動跑一次 */
+function autoReading() {
+  if (!state.charts.bazi && !state.charts.ziwei && !state.charts.xingming) return;
+  const btn = $('#reading-btn');
+  if (!btn || btn.disabled) return;
+  let birth;
+  try { birth = readBirth($('#birth-form')); } catch (e) { return; }
+  const key = state.readingSystem + '|' + JSON.stringify(birth);
+  state.autoRead = state.autoRead || new Set();
+  if (state.autoRead.has(key)) return;
+  state.autoRead.add(key);
+  requestReading('');
+}
+
 async function requestReading(focus) {
   const btn = $('#reading-btn');
   const area = $('#reading-area');
@@ -1252,6 +1266,7 @@ const PRODUCT_INFO = {
   deep_synastry: { icon: '💞', need: '需要填「上方第一個人」＋「合盤」分頁裡的第二個人' },
   love_year: { icon: '🗓️', need: '用上方的出生資料；有出生時間會多一份紫微' },
   unlimited_chat: { icon: '💬', need: '開通後到「問月老」分頁直接問，不再受每天次數限制' },
+  bundle: { icon: '🎁', need: '一次開通三樣：報告在上方各自按「產生報告」，追問到「問月老」分頁' },
 };
 function entTokens() { try { const a = JSON.parse(localStorage.getItem(ENT_KEY) || '[]'); return Array.isArray(a) ? a.filter((t) => typeof t === 'string') : []; } catch (e) { return []; } }
 function entSave(token) { try { const a = entTokens().filter((t) => t !== token); a.push(token); localStorage.setItem(ENT_KEY, JSON.stringify(a.slice(-10))); } catch (e) {} }
@@ -1264,7 +1279,7 @@ function entValid(product) {
 }
 const fmtDate = (sec) => { const d = new Date(sec * 1000); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
-const premium = { products: [], ready: false, sandbox: false };
+const premium = { products: [], ready: false, sandbox: false, promo: false, promo_end: 0 };
 
 async function loadPremium() {
   try { const r = await request('/api/pay/products'); Object.assign(premium, r); } catch (e) { premium.products = []; }
@@ -1276,17 +1291,20 @@ function renderPremium() {
   if (!list) return;
   if (!premium.products.length) { append(list, el('p', { class: 'empty', text: '加值報告暫時無法載入，請稍後再試。' })); return; }
   if (premium.sandbox) append(list, el('p', { class: 'notice error', text: '⚠️ 測試模式：目前連的是 PAYUNi 測試環境，不會真的扣款。' }));
+  if (premium.promo && premium.promo_end) append(list, el('p', { class: 'promo-banner', text: `🎉 月老合盤上線優惠：單項報告 NT$199、三合一 NT$499，優惠到 ${fmtDate(premium.promo_end - 1)}` }));
   for (const p of premium.products) {
-    const owned = entValid(p.id);
+    const owned = p.includes ? (p.includes.every((i) => entValid(i)) ? entValid(p.includes[0]) : null) : entValid(p.id);
     const info = PRODUCT_INFO[p.id] || {};
     const actions = owned
       ? [el('span', { class: 'owned', text: `✅ 已開通，可用到 ${fmtDate(owned.exp)}` }),
-        p.id === 'unlimited_chat'
+        p.id === 'bundle'
+          ? el('span', { class: 'hint', text: '三樣都已開通，請在上方各自使用' })
+          : p.id === 'unlimited_chat'
           ? el('button', { class: 'btn primary', type: 'button', text: '去問月老', onclick: () => switchTab('chat') })
           : el('button', { class: 'btn primary', type: 'button', text: '產生報告', onclick: (ev) => runPremium(p.id, ev.currentTarget) })]
       : [el('button', { class: 'btn primary', type: 'button', text: `購買 NT$${p.amount}`, disabled: !premium.ready, title: premium.ready ? null : '線上付款設定中', onclick: (ev) => buyPremium(p.id, ev.currentTarget) })];
     append(list, el('div', { class: `card product${owned ? ' is-owned' : ''}` },
-      el('h3', {}, `${info.icon || ''} ${p.name}`, el('span', { class: 'price', text: `NT$${p.amount}` })),
+      el('h3', {}, `${info.icon || ''} ${p.name}`, el('span', { class: 'price' }, p.compare_at && el('s', { class: 'was', text: `NT$${p.compare_at}` }), `NT$${p.amount}`)),
       el('p', { class: 'text', text: p.desc }),
       info.need && el('p', { class: 'hint', text: info.need }),
       el('div', { class: 'product-actions' }, actions)));
@@ -1319,7 +1337,7 @@ async function restorePremium(ev) {
   setBusy(btn, true, '查詢中…');
   try {
     const r = await request('/api/pay/restore', { method: 'POST', body: { trade_no: tn } });
-    entSave(r.token);
+    (Array.isArray(r.tokens) && r.tokens.length ? r.tokens : [r.token]).forEach(entSave);
     input.value = '';
     notice('已恢復購買。', 'ok');
     renderPremium();
@@ -1380,7 +1398,7 @@ function initPremium() {
   if (qs.get('paid') || location.hash === '#premium') {
     switchTab('premium');
     if (qs.get('paid')) {
-      notice('付款成功，已開通！' + (qs.get('paid') === 'unlimited_chat' ? '到「問月老」分頁就能一直問。' : '按「產生報告」就能看。'), 'ok');
+      notice('付款成功，已開通！' + (qs.get('paid') === 'unlimited_chat' ? '到「問月老」分頁就能一直問。' : qs.get('paid') === 'bundle' ? '三樣都開通了：報告按「產生報告」，追問到「問月老」分頁。' : '按「產生報告」就能看。'), 'ok');
       history.replaceState(null, '', location.pathname + '#premium');
     }
   }
@@ -1708,10 +1726,12 @@ function init() {
   if (new URLSearchParams(location.search).get('usage') === '1') showUsage();
   const consBtn = $('#consistency-btn');
   if (consBtn && !ADMIN) consBtn.hidden = true;
+  // 梅花、占星、小六壬、六壬只給站主看；客人只看八字、紫微、姓名
+  if (ADMIN) $$('.admin-only').forEach((e) => { e.hidden = false; });
   if (consBtn) consBtn.addEventListener('click', requestConsistency);
 
   // 分頁
-  $$('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+  $$('.tab').forEach((t) => t.addEventListener('click', () => { switchTab(t.dataset.tab); if (t.dataset.tab === 'reading') autoReading(); }));
   initPremium();
   // 排盤系統切換
   $$('#chart-system-seg .seg-btn').forEach((b) => b.addEventListener('click', () => {
@@ -1722,6 +1742,7 @@ function init() {
   $$('#reading-system-seg .seg-btn').forEach((b) => b.addEventListener('click', () => {
     state.readingSystem = b.dataset.system;
     $$('#reading-system-seg .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+    autoReading();
   }));
 
   // 表單

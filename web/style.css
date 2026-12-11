@@ -967,3 +967,5 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 @media print { .no-print, .tabs, .site-header, .site-footer, #birth-panel, #notice { display: none !important; } }
 .req { color: var(--cinnabar, #c8333a); font-weight: 700; margin-left: 2px; }
 .req-note { grid-column: 1 / -1; margin: 4px 0 0; }
+.price .was { color: var(--muted, #8a8f99); font-weight: 400; font-size: .85em; margin-right: 6px; }
+.promo-banner { grid-column: 1 / -1; margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: rgba(208,70,58,.15); border: 1px solid var(--cinnabar, #d0463a); }
