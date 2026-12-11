@@ -15,16 +15,58 @@ import os
 import secrets
 import time
 
+# 價格：上線優惠到 2026/12/31 23:59（台灣時間），2027/1/1 00:00 起自動恢復原價（list）。
+PROMO_END = 1798732800   # 2027-01-01 00:00 +08:00
 PRODUCTS: dict[str, dict] = {
-    "deep_synastry": {"name": "深度合盤報告", "amount": 199, "days": 30,
+    "deep_synastry": {"name": "深度合盤報告", "list": 399, "promo": 199, "days": 30,
                       "desc": "兩人各一份月老感情解讀＋合盤解讀，整理成一頁可列印、存 PDF 的報告（30 天內可重看）"},
-    "love_year": {"name": "2027 感情流年報告", "amount": 199, "days": 30,
+    "love_year": {"name": "2027 感情流年報告", "list": 299, "promo": 199, "days": 30,
                   "desc": "八字＋紫微兩套盤，專看 2027 年的感情走勢，可列印、存 PDF（30 天內可重看）"},
-    "unlimited_chat": {"name": "30 天無限追問月老", "amount": 199, "days": 30,
+    "unlimited_chat": {"name": "30 天無限追問月老", "list": 299, "promo": 199, "days": 30,
                        "desc": "30 天內追問月老不限次數，不受每日 10 次限制"},
+    "bundle": {"name": "三合一超值組", "list": 699, "promo": 499, "days": 30,
+               "includes": ["deep_synastry", "love_year", "unlimited_chat"],
+               "desc": "深度合盤報告＋2027 感情流年報告＋30 天無限追問月老，一次開通三樣（30 天內可用）"},
 }
-CODE = {"deep_synastry": "DS", "love_year": "LY", "unlimited_chat": "UC"}
+CODE = {"deep_synastry": "DS", "love_year": "LY", "unlimited_chat": "UC", "bundle": "BD"}
 FROM_CODE = {v: k for k, v in CODE.items()}
+
+
+def promo_active(now: float | None = None) -> bool:
+    return (now if now is not None else time.time()) < PROMO_END
+
+
+def price(product: str, now: float | None = None) -> int:
+    """現在要收的金額（優惠期間用 promo，之後用 list）。"""
+    p = PRODUCTS[product]
+    return p["promo"] if promo_active(now) else p["list"]
+
+
+def valid_amounts(product: str) -> set[int]:
+    """付款回來時接受的金額：優惠價或原價（跨過 12/31 午夜才付完的訂單也算數）。"""
+    p = PRODUCTS[product]
+    return {p["promo"], p["list"]}
+
+
+def grants(product: str) -> list[str]:
+    """買這個商品要開通哪些項目（三合一＝三樣）。"""
+    return list(PRODUCTS[product].get("includes") or [product])
+
+
+def catalog(now: float | None = None) -> list[dict]:
+    """給前端顯示：目前價格、劃掉的原價（優惠中或組合價才有）。"""
+    on = promo_active(now)
+    out = []
+    for k, v in PRODUCTS.items():
+        amt = price(k, now)
+        if v.get("includes"):
+            compare = sum(PRODUCTS[i]["list"] for i in v["includes"])
+        else:
+            compare = v["list"] if on else None
+        out.append({"id": k, "name": v["name"], "desc": v["desc"], "days": v["days"], "amount": amt,
+                    "compare_at": compare if compare and compare > amt else None,
+                    "includes": v.get("includes")})
+    return out
 
 
 def _secret() -> bytes:
