@@ -1144,9 +1144,13 @@ async function requestReading(focus) {
     }
     if (reading && typeof reading === 'object' && !reading.school) reading._sentSchool = sentSchool;
     state.reading = reading;
-    renderReading(reading, null, !ADMIN && reading.system === 'bazi' && birth.birth_time ? '八字的看法' : null);
-    // 客人版：一顆按鈕看完整份。有出生時間就接著加上紫微的看法（八字＋紫微放在同一頁）
-    if (!ADMIN && body.system === 'bazi' && birth.birth_time) await appendZiweiReading(birth, focus, area);
+    // 客人版：一顆按鈕看完整份。有出生時間就接著加紫微；有填姓名（且姓名學排得出來）再加姓名學
+    const extra = !ADMIN && body.system === 'bazi' ? [
+      birth.birth_time && ['ziwei', '紫微斗數的看法', '月老正在看紫微命盤…', '紫微'],
+      birth.full_name && state.charts.xingming && ['xingming', '姓名學的看法', '月老正在看你的名字…', '姓名學'],
+    ].filter(Boolean) : [];
+    renderReading(reading, null, extra.length ? '八字的看法' : null);
+    for (const [sys, title, wait, label] of extra) await appendReadingPart(sys, title, wait, label, birth, focus, area);
   } catch (e) {
     clear(area).append(el('p', { class: 'empty', text: explainError(e) }));
     if (e instanceof ApiError && e.code === 'needs_birth_time') {
@@ -1160,18 +1164,18 @@ async function requestReading(focus) {
   }
 }
 
-/** 客人版：八字解讀之後接著放紫微的看法；失敗只提示，不影響已顯示的八字解讀 */
-async function appendZiweiReading(birth, focus, area) {
-  const part = el('div', { class: 'reading-part' }, el('h2', { class: 'reading-part-title', text: '紫微斗數的看法' }), el('p', { class: 'hint', text: '月老正在看紫微命盤…' }));
+/** 客人版：八字解讀之後接著放紫微／姓名學的看法；失敗只提示，不影響已顯示的解讀 */
+async function appendReadingPart(system, title, wait, label, birth, focus, area) {
+  const part = el('div', { class: 'reading-part' }, el('h2', { class: 'reading-part-title', text: title }), el('p', { class: 'hint', text: wait }));
   area.append(part);
-  const body = { system: 'ziwei', birth, ...schoolPayload(), ...llmPayload() };
+  const body = { system, birth, ...schoolPayload(), ...llmPayload() };
   if (focus) body.focus = focus;
   try {
     const z = await request(API.reading, { method: 'POST', body });
     clear(part);
-    renderReading(z, part, '紫微斗數的看法');
+    renderReading(z, part, title);
   } catch (e) {
-    clear(part).append(el('h2', { class: 'reading-part-title', text: '紫微斗數的看法' }), el('p', { class: 'hint', text: '紫微的部分這次沒有完成：' + explainError(e) }));
+    clear(part).append(el('h2', { class: 'reading-part-title', text: title }), el('p', { class: 'hint', text: label + '的部分這次沒有完成：' + explainError(e) }));
   }
 }
 
@@ -1757,7 +1761,7 @@ function init() {
     $$('#chart-system-seg .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
     renderChartArea();
   }));
-  // 客人版不用選系統：按「請月老解讀」就看八字（有出生時間再加紫微）
+  // 客人版不用選系統：按「請月老解讀」就看八字（有出生時間再加紫微，有填姓名再加姓名學）
   if (!ADMIN) { const seg = $('#reading-system-seg'); if (seg) seg.hidden = true; state.readingSystem = 'bazi'; const sp = $('#school-panel'); if (sp) sp.hidden = true; }
   $$('#reading-system-seg .seg-btn').forEach((b) => b.addEventListener('click', () => {
     state.readingSystem = b.dataset.system;
