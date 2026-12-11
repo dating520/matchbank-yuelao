@@ -13,4 +13,5 @@
 
 ## 頁面
 - [月老合盤首頁（含常見問題）](https://matchbank-yuelao.onrender.com/)
+- [八字合盤怎麼看？教你看懂兩人合不合與相處重點](https://matchbank-yuelao.onrender.com/bazi-hepan.html)
 - [隱私說明（含聯絡方式）](https://matchbank-yuelao.onrender.com/privacy.html)
