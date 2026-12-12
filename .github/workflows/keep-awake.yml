@@ -1,0 +1,12 @@
+# 每 5 分鐘叫醒一次 Render 免費主機，避免客人打開網站要等 50 秒
+name: keep-awake
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS -m 90 --retry 2 https://matchbank-yuelao.onrender.com/api/health || true
