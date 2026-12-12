@@ -980,3 +980,4 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .date-selects select { padding-top: 9px; padding-bottom: 9px; }
 .tab-back { margin: 4px 0 8px; padding: 6px 14px; font-size: 0.9rem; }
 .tab-back[hidden] { display: none; }
+.basis-line { margin: 8px 0 0; font-size: 0.78rem; color: var(--ink-mute); line-height: 1.5; }

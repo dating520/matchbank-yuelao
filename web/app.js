@@ -1109,7 +1109,15 @@ function cardDetail(card) {
  * 點標籤在下方展開／收起詳細內容。
  */
 function evidenceBar(evidence, cards) {
-  if (!ADMIN) return null;   // 依據代碼只給站主看
+  if (!ADMIN) {   // 客人版：內文是白話，最後附一行看得懂的盤面依據（不顯示代碼）
+    const names = [...new Set((evidence || []).map((ev) => {
+      const f = ev.resolve && ev.resolve();
+      if (!f || !f.label) return null;
+      const v = String(f.value || '').trim();
+      return v && v.length <= 12 ? `${f.label} ${v}` : f.label;
+    }).filter(Boolean))];
+    return names.length ? el('p', { class: 'basis-line', text: '盤面依據：' + names.join('、') }) : null;
+  }
   if ((!evidence || !evidence.length) && (!cards || !cards.length)) return null;
   const details = el('div', { class: 'evidence-details' });
   const bar = el('div', { class: 'evidence-bar' }, '依據：');
