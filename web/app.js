@@ -455,6 +455,10 @@ function readBirth(form) {
   return birth;
 }
 
+/** 合盤用：第二個人不用填稱呼，沒填就叫「你」和「對方」 */
+function synA() { const b = readBirth($('#birth-form')); if (!b.name) b.name = '你'; return b; }
+function synB() { const b = readBirth($('#birth-form-b')); if (!b.name) b.name = '對方'; return b; }
+
 /** 開新分頁：一頁式報告（report.html），帶目前表單與流派 */
 function openReport(form) {
   let birth;
@@ -1448,7 +1452,7 @@ async function runPremium(product, btn) {
   const area = clear($('#premium-report'));
   let body;
   try {
-    if (product === 'deep_synastry') body = { a: readBirth($('#birth-form')), b: readBirth($('#birth-form-b')) };
+    if (product === 'deep_synastry') body = { a: synA(), b: synB() };
     else body = { birth: readBirth($('#birth-form')) };
   } catch (e) {
     notice(product === 'deep_synastry' ? '請先填好兩個人的出生日期（第一個人在上方、第二個人在「合盤」分頁）。' : '請先在上方填好出生資料。', 'error');
@@ -1619,7 +1623,7 @@ function renderZiweiSynastry(syn, who) {
 async function requestSynastry() {
   const btn = $('#synastry-btn');
   let a, b;
-  try { a = readBirth($('#birth-form')); b = readBirth($('#birth-form-b')); } catch (e) { notice(e.message + '（兩個人的出生日期都要填）', 'error'); return; }
+  try { a = synA(); b = synB(); } catch (e) { notice(e.message + '（兩個人的出生日期都要填）', 'error'); return; }
   if (!llmGuard()) return;
   if (!(await ensureLead('synastry'))) return;
   setBusy(btn, true, '合盤中…');
@@ -1929,7 +1933,7 @@ function init() {
     formA.elements.name.value = b.name || ''; formA.elements.birth_date.value = b.birth_date; formA.elements.birth_time.value = (b.birth_time || '').slice(0, 5);
     formA.elements.gender.value = b.gender || ''; formA.elements.place.value = b.place || ''; formA.elements.longitude.value = b.longitude ?? '';
     const b2 = window.MOCK_DATA.bazi_b.birth;
-    formB.elements.name.value = b2.name || ''; formB.elements.birth_date.value = b2.birth_date; formB.elements.birth_time.value = (b2.birth_time || '').slice(0, 5);
+    if (formB.elements.name) formB.elements.name.value = b2.name || ''; formB.elements.birth_date.value = b2.birth_date; formB.elements.birth_time.value = (b2.birth_time || '').slice(0, 5);
     formB.elements.gender.value = b2.gender || ''; formB.elements.place.value = b2.place || ''; formB.elements.longitude.value = b2.longitude ?? '';
     formA.elements.birth_date.syncSelects(); formB.elements.birth_date.syncSelects();
   }
