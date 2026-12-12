@@ -181,7 +181,7 @@
 
       // ---- 版面
       const h2 = (text, small) => el('h2', {}, text, small && el('small', { text: small }));
-      const describe = (b) => `${b.name || '命主'}・${b.birth_date}${b.birth_time ? ' ' + b.birth_time : '（時辰不明）'}${b.gender ? '・' + ({ male: '男', female: '女' })[b.gender] : ''}`;
+      const describe = (b) => `${b.name || (b.full_name || '').replace(/\s+/g, '') || '你'}・${b.birth_date}${b.birth_time ? ' ' + b.birth_time : '（時辰不明）'}${b.gender ? '・' + ({ male: '男', female: '女' })[b.gender] : ''}`;
       const costLine = (r) => !r || !r.backend ? '' : r.backend === 'mock' ? '離線示範' : `${r.byok === true ? '自帶金鑰・' : ''}${r.model || r.backend}`;
 
       function renderHead(birth, charts) {

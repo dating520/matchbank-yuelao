@@ -455,8 +455,11 @@ function readBirth(form) {
   return birth;
 }
 
+/** 顯示用的名字：稱呼 → 姓名 → 預設字 */
+function displayName(b, fallback) { return (b && (b.name || (b.full_name || '').replace(/\s+/g, ''))) || fallback; }
+
 /** 合盤用：第二個人不用填稱呼，沒填就叫「你」和「對方」 */
-function synA() { const b = readBirth($('#birth-form')); if (!b.name) b.name = '你'; return b; }
+function synA() { const b = readBirth($('#birth-form')); if (!b.name) b.name = displayName(b, '你'); return b; }
 function synB() { const b = readBirth($('#birth-form-b')); if (!b.name) b.name = '對方'; return b; }
 
 /** 開新分頁：一頁式報告（report.html），帶目前表單與流派 */
@@ -476,7 +479,7 @@ function openReport(form) {
 }
 
 function describeBirth(b) {
-  return `${b.name || '命主'}・${b.birth_date}${b.birth_time ? ' ' + b.birth_time : '（時辰不明）'}${b.place ? '・' + b.place : ''}`;
+  return `${displayName(b, '你')}・${b.birth_date}${b.birth_time ? ' ' + b.birth_time : '（時辰不明）'}${b.place ? '・' + b.place : ''}`;
 }
 
 /** 出生日期改成「年／月／日」三個下拉選單（iPad 的日期轉輪很難選年份）。
@@ -1463,7 +1466,7 @@ async function runPremium(product, btn) {
   try {
     const r = await request(`/api/premium/${product}`, { method: 'POST', body });
     clear(area);
-    const nameA = body.a ? (body.a.name || '甲方') : (body.birth.name || '你');
+    const nameA = body.a ? displayName(body.a, '你') : displayName(body.birth, '你');
     if (product === 'love_year') {
       append(area, el('h2', { class: 'premium-title', text: `${nameA}的 ${r.year} 感情流年報告` }),
         renderPremiumReading(r.bazi, '八字看 2027'), renderPremiumReading(r.ziwei, '紫微看 2027'));
@@ -1930,7 +1933,7 @@ function init() {
   // mock 模式幫忙填好資料，方便檢查版面
   if (MOCK && !formA.elements.birth_date.value) {
     const b = window.MOCK_DATA.bazi.birth;
-    formA.elements.name.value = b.name || ''; formA.elements.birth_date.value = b.birth_date; formA.elements.birth_time.value = (b.birth_time || '').slice(0, 5);
+    if (formA.elements.name) formA.elements.name.value = b.name || ''; formA.elements.birth_date.value = b.birth_date; formA.elements.birth_time.value = (b.birth_time || '').slice(0, 5);
     formA.elements.gender.value = b.gender || ''; formA.elements.place.value = b.place || ''; formA.elements.longitude.value = b.longitude ?? '';
     const b2 = window.MOCK_DATA.bazi_b.birth;
     if (formB.elements.name) formB.elements.name.value = b2.name || ''; formB.elements.birth_date.value = b2.birth_date; formB.elements.birth_time.value = (b2.birth_time || '').slice(0, 5);
