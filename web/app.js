@@ -1225,6 +1225,7 @@ async function requestReading(focus) {
     renderReading(reading, null, extra.length ? '八字的看法' : null);
     for (const [sys, title, wait, label] of extra) await appendReadingPart(sys, title, wait, label, birth, focus, area);
     if (!ADMIN) area.append(moreDetailCard());
+    appendEventPicks(area);
   } catch (e) {
     clear(area).append(el('p', { class: 'empty', text: explainError(e) }));
     if (e instanceof ApiError && e.code === 'needs_birth_time') {

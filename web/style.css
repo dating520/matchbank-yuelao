@@ -989,3 +989,9 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .event-pick-when { color: var(--gold); font-size: 0.8rem; font-weight: 700; }
 .event-pick-sub { font-size: 0.85rem; color: var(--ink-soft); }
 .event-pick-offer { align-self: flex-start; font-size: 0.75rem; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 0 9px; }
+
+/* 首頁上方的單身活動入口 */
+.header-links { margin: 10px 0 0; }
+.header-link { display: inline-block; padding: 5px 16px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); text-decoration: none; font-size: 0.92rem; }
+.header-link:hover { background: var(--gold-soft); }
+@media print { .header-links { display: none !important; } }
