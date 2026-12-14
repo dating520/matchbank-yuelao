@@ -6,6 +6,7 @@
 - 提供者：相親銀行 MatchBank（https://www.matchbank.com.tw/），台灣婚戀媒合服務，北中南都有服務據點，提供一對一免費諮詢。
 - 費用：排盤免費、不用留資料；AI 月老解讀、合盤、對話在填一次基本資料後免費使用。
 - 加值報告（深度合盤 NT$399、2027 感情流年 NT$299、30 天無限追問 NT$299、三合一 NT$699；2026/12/31 前上線優惠單項 NT$199、三合一 NT$499；付款後立即開通、30 天內可重複使用）：深度合盤報告、2027 感情流年報告、30 天無限追問月老。
+- 單身聯誼活動：相親銀行也有桌遊、城市尋寶、手作課、密室逃脫等小組單身活動，在活動通「練愛線上活動中心」（https://www.accupass.com/org/datinglove）報名；近期場次整理在 https://matchbank-yuelao.onrender.com/events.html
 - 不知道出生時間也能排盤與合盤，和時辰有關的部分會較粗略。
 - 八字合盤看五行強弱、日主與十神互動；紫微斗數合盤看夫妻宮、福德宮等宮位與主星。
 - 解讀會列出命盤依據，僅供參考，不作為交往或婚姻決定的依據。
@@ -13,6 +14,7 @@
 
 ## 頁面
 - [月老合盤首頁（含常見問題）](https://matchbank-yuelao.onrender.com/)
+- [單身聯誼活動近期場次（台北、新北、台中、台南、高雄，附活動通報名連結）](https://matchbank-yuelao.onrender.com/events.html)
 - [八字合盤怎麼看？教你看懂兩人合不合與相處重點](https://matchbank-yuelao.onrender.com/bazi-hepan.html)
 - [正緣是什麼？怎麼知道對方是不是你的正緣](https://matchbank-yuelao.onrender.com/zhengyuan.html)
 - [八字合婚要看哪些地方？婚前合八字的 5 個重點與正確心態](https://matchbank-yuelao.onrender.com/bazi-hehun.html)
