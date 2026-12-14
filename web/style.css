@@ -981,3 +981,11 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .tab-back { margin: 4px 0 8px; padding: 6px 14px; font-size: 0.9rem; }
 .tab-back[hidden] { display: none; }
 .basis-line { margin: 8px 0 0; font-size: 0.78rem; color: var(--ink-mute); line-height: 1.5; }
+
+/* 合盤結果下方的近期單身活動 */
+.event-picks-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 10px 0; }
+.event-pick { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); }
+.event-pick:hover { border-color: var(--gold); background: var(--gold-soft); }
+.event-pick-when { color: var(--gold); font-size: 0.8rem; font-weight: 700; }
+.event-pick-sub { font-size: 0.85rem; color: var(--ink-soft); }
+.event-pick-offer { align-self: flex-start; font-size: 0.75rem; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 0 9px; }

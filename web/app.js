@@ -1352,6 +1352,31 @@ function renderSynastry(syn, target) {
     renderZiweiSynastry(syn, who),
     syn.reading && el('div', { class: 'card' }, el('h3', { text: '合盤解讀' }), el('p', { class: 'text serif', style: 'white-space: pre-wrap', text: syn.reading })),
   );
+  if (!target) appendEventPicks(area);
+}
+
+/** 合盤結果下方：近期單身聯誼活動（讀 events.json，北中南各挑最近一場；讀不到或沒有場次就不顯示） */
+let eventsCache = null;
+async function appendEventPicks(area) {
+  try {
+    eventsCache = eventsCache || fetch('events.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : []));
+    const now = Date.now();
+    const list = (await eventsCache).filter((x) => Date.parse(x.ed) > now).sort((a, b) => a.sd.localeCompare(b.sd));
+    const picks = [];
+    for (const x of list) if (!picks.some((p) => p.region === x.region)) picks.push(x);
+    for (const x of list) if (picks.length < 3 && !picks.includes(x)) picks.push(x);
+    picks.sort((a, b) => a.sd.localeCompare(b.sd));
+    if (!picks.length || !area.isConnected || $('.event-picks', area)) return;
+    append(area, el('div', { class: 'card event-picks' },
+      el('h3', { text: '想多認識一些人？近期單身聯誼活動' }),
+      el('p', { class: 'hint', text: '相親銀行的小組單身活動，在活動通報名；票價與規則以活動通頁面為準。' }),
+      el('div', { class: 'event-picks-list' }, picks.slice(0, 3).map((x) => el('a', { class: 'event-pick', href: `/event-${x.id}.html` },
+        el('span', { class: 'event-pick-when', text: `${x.region}・${x.when}` }),
+        el('b', { text: `${x.area}・${x.name}` }),
+        el('span', { class: 'event-pick-sub', text: x.sub }),
+        x.offer && el('span', { class: 'event-pick-offer', text: x.offer })))),
+      el('p', {}, el('a', { href: '/events.html', text: '看全部場次（北部、中部、南部）›' }))));
+  } catch (e) { /* 活動推薦只是加分項，失敗就不顯示 */ }
 }
 
 // ------------------------------------------------------------------ 加值報告（付費）
