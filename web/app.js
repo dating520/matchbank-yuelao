@@ -1065,7 +1065,9 @@ async function castAll(birth) {
       $('#birth-panel').open = false;
     }
     renderChartArea();
-    switchTab('cast');
+    // 客人版：排好盤直接跳到月老白話解讀，不用再自己按（命盤細節還在「排盤」分頁）
+    if (!ADMIN && !(!data.ziwei && state.candidates)) { switchTab('reading'); autoReading(); }
+    else switchTab('cast');
   } catch (e) {
     notice(explainError(e), 'error');
   } finally {
