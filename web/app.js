@@ -993,10 +993,18 @@ function pickCandidate(c) {
 }
 
 // ------------------------------------------------------------------ 排盤：流程
+/** 客人版：命盤上方的大按鈕。命盤術語多，很多人看完以為「沒結果」，所以直接引導去看白話解讀 */
+function readingCta() {
+  return el('div', { class: 'card reading-cta no-print' },
+    el('p', { class: 'text', text: '命盤排好了！下面是專業排盤資料，看不懂沒關係，請月老用白話告訴你：個性、感情會怎麼發展、容易卡在哪裡。' }),
+    el('button', { class: 'btn primary', type: 'button', text: '👉 看月老白話解讀', onclick: () => { switchTab('reading'); autoReading(); } }));
+}
+
 function renderChartArea() {
   const area = clear($('#chart-area'));
   const sys = state.chartSystem;
   const chart = state.charts[sys];
+  if (!ADMIN && chart) area.append(readingCta());
   if (sys === 'meihua') {                       // 梅花易數：有時辰才有盤；沒有就說明原因
     area.append(chart ? renderMeihua(chart) : el('p', { class: 'empty', text: state.charts.bazi
       ? `梅花易數排不出來：${state.meihuaError || '需要出生時辰'}。在出生資料填「出生時間」，再按「排盤」。` : '填好出生資料後按「排盤」。' }));
@@ -1341,6 +1349,8 @@ function renderSynastry(syn, target) {
   const who = { a: (syn.a && syn.a.birth && syn.a.birth.name) || '甲方', b: (syn.b && syn.b.birth && syn.b.birth.name) || '乙方' };
   const score = syn.score || {};
   append(area,
+    syn.reading && el('div', { class: 'card synastry-reading' }, el('h3', { text: '月老怎麼看你們（白話版）' }), el('p', { class: 'text serif', style: 'white-space: pre-wrap', text: syn.reading })),
+    el('h3', { class: 'reading-part-title', text: '合盤依據（命理細節）' }),
     el('div', { class: 'pair' }, renderMiniChart(syn.a, '甲'), renderMiniChart(syn.b, '乙')),
     el('div', { class: 'card' },
       el('div', { class: 'score' },
@@ -1351,7 +1361,6 @@ function renderSynastry(syn, target) {
       syn.summary && el('p', { class: 'text serif', text: syn.summary })),
     (syn.items || []).map((it) => renderSynastryItem(it, syn, who, (w) => [syn[w]])),
     renderZiweiSynastry(syn, who),
-    syn.reading && el('div', { class: 'card' }, el('h3', { text: '合盤解讀' }), el('p', { class: 'text serif', style: 'white-space: pre-wrap', text: syn.reading })),
   );
   if (!target) appendEventPicks(area);
 }

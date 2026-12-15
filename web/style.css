@@ -995,3 +995,7 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .header-link { display: inline-block; padding: 5px 16px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); text-decoration: none; font-size: 0.92rem; }
 .header-link:hover { background: var(--gold-soft); }
 @media print { .header-links { display: none !important; } }
+
+/* 客人版：命盤上方引導看白話解讀、合盤白話版放最上面 */
+.reading-cta, .synastry-reading { border: 1px solid var(--gold); }
+.reading-cta .btn { width: 100%; margin-top: 8px; font-size: 1.05rem; }

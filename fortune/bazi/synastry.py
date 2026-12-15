@@ -172,7 +172,7 @@ def _reading(s: Synastry) -> str:
     from fortune.reading.persona import load_persona
     persona = load_persona()
     facts = "\n".join(f"- [{i.kind}] {i.title}：{i.text}" for i in s.items + s.ziwei_items)
-    sysmsg = f"你是命理師「{persona.name}」。{persona.style}\n只根據下面列出的合盤比對結果說話，不可自行推算；不談醫療、投資、法律、生死；不用「保證」「一定」。用繁體中文，300 字內，分「契合」「張力」「相處建議」三小段，段名後接全形冒號、各段換行；不要用 Markdown（不要 ** 或 #）。"
+    sysmsg = f"你是命理師「{persona.name}」。{persona.style}\n只根據下面列出的合盤比對結果說話，不可自行推算；不談醫療、投資、法律、生死；不用「保證」「一定」。用繁體中文、像朋友聊天的白話，450 字內，分「一句話總結」「契合」「張力」「相處建議」四小段，段名後接全形冒號、各段換行；不要用 Markdown（不要 ** 或 #）。\n寫法要具體，不要只寫抽象形容：\n- 一句話總結：一句話說兩人整體是什麼樣的組合（例如「一個衝、一個穩，互補型的一對」）。\n- 契合、張力：每一條比對結果都要翻成生活中可能真的會發生的畫面，例如約會時誰主導、花錢習慣、聯絡頻率、吵架的導火線、誰比較會先低頭、見家人時的狀況；用「可能會」「容易」的語氣。\n- 命理術語（例如天干五合、地支相沖、化忌）出現時，順便用一句白話說它的意思。\n- 相處建議：給 2～3 個這週就能做的具體小動作（例如「吵架時先停 10 分鐘再談」），不要只寫「多溝通」。\n- 不要編造比對結果裡沒有的事，也不要說出具體日期或年份會發生什麼。"
     user = f"{s.summary}\n\n比對結果：\n{facts}"
     def fallback() -> str:
         allitems = s.items + s.ziwei_items
@@ -180,6 +180,6 @@ def _reading(s: Synastry) -> str:
         bad = "；".join(i.text for i in allitems if i.kind in ("沖", "剋")) or "無"
         return f"（離線示範）{s.summary}\n契合：{good}\n張力：{bad}\n相處建議：張力處靠溝通與分工化解，契合處多加運用。\n{persona.closing}"
     import re
-    text = llm.complete(sysmsg, user, fallback=fallback, max_tokens=800).text
+    text = llm.complete(sysmsg, user, fallback=fallback, max_tokens=1200).text
     text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)          # 模型偶爾還是會加粗，拿掉
-    return re.sub(r"(?<!\n)(契合|張力|相處建議)[：:]", r"\n\1：", text).strip()
+    return re.sub(r"(?<!\n)(一句話總結|契合|張力|相處建議)[：:]", r"\n\1：", text).strip()
