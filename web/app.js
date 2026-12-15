@@ -1229,8 +1229,14 @@ async function requestReading(focus) {
   setBusy(btn, true, '月老思考中…');
   notice('');
   const box = el('div', { class: 'stream-box' });
-  clear(area).append(el('div', { class: 'card' }, el('h3', { text: '月老正在看你的命盤…' }), box));
-  const onDelta = (t) => { box.append(t); };
+  // 第一個字出來前先顯示等待提示與秒數，免得客人看到空白以為當掉
+  const waitTips = ['月老正在翻你的命書…', '正在對照八字與流年…', '正在把命理術語翻成白話…', '快好了，月老在寫給你的建議…'];
+  const waitLine = el('p', { class: 'hint wait-line', text: waitTips[0] + '（通常 20～40 秒）' });
+  let sec = 0;
+  const timer = setInterval(() => { sec += 1; waitLine.textContent = `${waitTips[Math.min(Math.floor(sec / 10), waitTips.length - 1)]}（已等 ${sec} 秒，通常 20～40 秒）`; }, 1000);
+  const stopWait = () => { clearInterval(timer); waitLine.remove(); };
+  clear(area).append(el('div', { class: 'card' }, el('h3', { text: '月老正在看你的命盤…' }), waitLine, box));
+  const onDelta = (t) => { stopWait(); box.append(t); };
   try {
     let reading;
     try {
@@ -1240,6 +1246,7 @@ async function requestReading(focus) {
       box.append('\n（月老正在整理解讀，請稍候…）');
       reading = await request(API.reading, { method: 'POST', body });
     }
+    stopWait();
     if (reading && typeof reading === 'object' && !reading.school) reading._sentSchool = sentSchool;
     state.reading = reading;
     // 客人版：一顆按鈕看完整份。有出生時間就接著加紫微；有填姓名（且姓名學排得出來）再加姓名學
@@ -1252,6 +1259,7 @@ async function requestReading(focus) {
     if (!ADMIN) { area.append(proChartsBlock()); area.append(moreDetailCard()); }
     appendEventPicks(area);
   } catch (e) {
+    stopWait();
     clear(area).append(el('p', { class: 'empty', text: explainError(e) }));
     if (e instanceof ApiError && e.code === 'needs_birth_time') {
       state.candidates = e.data.candidates || state.candidates;
