@@ -1066,7 +1066,8 @@ async function castAll(birth) {
     }
     renderChartArea();
     // 客人版：排好盤直接跳到月老白話解讀，不用再自己按（命盤細節還在「排盤」分頁）
-    if (!ADMIN && !(!data.ziwei && state.candidates)) { switchTab('reading'); autoReading(); }
+    // 沒填出生時間也一樣：八字不需要時辰；紫微的十二時辰對照留在「排盤」分頁，想看的人再去選
+    if (!ADMIN) { switchTab('reading'); autoReading(); }
     else switchTab('cast');
   } catch (e) {
     notice(explainError(e), 'error');
