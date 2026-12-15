@@ -450,7 +450,20 @@ def _mock_xiaoliuren(chart: ChartData, cmap: dict[str, Card], dirs: list[Directi
 
 
 # ---------------------------------------------------------------- 主流程
+def reading_today(now: date | None = None) -> date:
+    """解讀用的「今天」：12 月起流年改看明年（年底再講今年對客人沒意義）。取明年 3/1，確定已過立春。"""
+    now = now or date.today()
+    return date(now.year + 1, 3, 1) if now.month == 12 else now
+
+
 def _prepare(system: str, birth: BirthInput, focus: str | None, today: date | None, school=None):
+    year_hint = None
+    if today is None:
+        today = reading_today()
+        if today.year != date.today().year:
+            year_hint = (f"「流年」那一段看的是 {today.year} 年（明年），內文請寫「{today.year} 年」，不要寫「今年」；"
+                         f"先用一句白話講 {today.year} 年感情運的整體方向，再說可能遇到的具體狀況。")
+            focus = f"{focus}；{year_hint}" if focus else year_hint
     chart = cast(system, birth, today=today, school=school)
     cards = select_cards(chart)
     dirs = directions(chart)

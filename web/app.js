@@ -1584,12 +1584,21 @@ async function chatAllowed() {
 
 /** 解讀最後的「想看更詳細」卡片：留資料（專人一對一）或直接付費 */
 function moreDetailCard() {
-  return el('div', { class: 'card more-detail' },
+  return el('div', {}, loveYearTeaser(), el('div', { class: 'card more-detail' },
     el('h3', { text: '想看更詳細的解讀？' }),
     el('p', { class: 'text', text: '留下聯絡方式，月老老師會一對一幫你看得更仔細；或直接購買加值報告，馬上看深度內容。' }),
     el('div', { class: 'choose-actions' },
       el('button', { class: 'btn primary', type: 'button', text: '留資料，請老師幫我看', onclick: () => openLeadForm('detail') }),
-      el('button', { class: 'btn', type: 'button', text: '直接付費看加值報告', onclick: () => switchTab('premium') })));
+      el('button', { class: 'btn', type: 'button', text: '直接付費看加值報告', onclick: () => switchTab('premium') }))));
+}
+
+/** 解讀最後：想知道「接下來感情會怎麼走」的人，導向 2027 感情流年報告 */
+function loveYearTeaser() {
+  const promo = Date.now() < Date.parse('2027-01-01T00:00:00+08:00');
+  return el('div', { class: 'card love-year-teaser' },
+    el('h3', { text: '💘 想知道 2027 年感情會發生什麼？' }),
+    el('p', { class: 'text', text: '上面是你的大方向。「2027 感情流年報告」會一個月一個月告訴你：哪幾個月桃花比較旺、什麼時候適合主動認識人或更進一步、要小心哪些狀況。' }),
+    el('button', { class: 'btn primary', type: 'button', text: promo ? '看 2027 感情流年（上線優惠 NT$199）' : '看 2027 感情流年（NT$299）', onclick: () => switchTab('premium') }));
 }
 
 function openLeadForm(action) {
