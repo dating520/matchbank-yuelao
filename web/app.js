@@ -993,6 +993,20 @@ function pickCandidate(c) {
 }
 
 // ------------------------------------------------------------------ 排盤：流程
+/** 客人版：白話解讀下面接著放專業排盤（八字＋有時辰的紫微＋有姓名的姓名學），可收合 */
+function proChartsBlock() {
+  const parts = [];
+  const safe = (f) => { try { return f(); } catch (e) { return null; } };
+  if (state.charts.bazi) parts.push(safe(() => renderBazi(state.charts.bazi, { order: state.pillarOrder })));
+  if (state.charts.ziwei) parts.push(safe(() => renderZiwei(state.charts.ziwei)));
+  if (state.charts.xingming) parts.push(safe(() => renderXingming(state.charts.xingming)));
+  const list = parts.filter(Boolean);
+  if (!list.length) return el('span');
+  return el('details', { class: 'pro-charts', open: true },
+    el('summary', {}, el('span', { text: '專業排盤（命理細節）' }), el('small', { class: 'hint', text: '　點這裡收合／展開' })),
+    list);
+}
+
 /** 客人版：命盤上方的大按鈕。命盤術語多，很多人看完以為「沒結果」，所以直接引導去看白話解讀 */
 function readingCta() {
   return el('div', { class: 'card reading-cta no-print' },
@@ -1235,7 +1249,7 @@ async function requestReading(focus) {
     ].filter(Boolean) : [];
     renderReading(reading, null, extra.length ? '八字的看法' : null);
     for (const [sys, title, wait, label] of extra) await appendReadingPart(sys, title, wait, label, birth, focus, area);
-    if (!ADMIN) area.append(moreDetailCard());
+    if (!ADMIN) { area.append(proChartsBlock()); area.append(moreDetailCard()); }
     appendEventPicks(area);
   } catch (e) {
     clear(area).append(el('p', { class: 'empty', text: explainError(e) }));

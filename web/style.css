@@ -1001,3 +1001,5 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .reading-cta .btn { width: 100%; margin-top: 8px; font-size: 1.05rem; }
 .love-year-teaser { border: 1px solid var(--gold); }
 .love-year-teaser .btn { width: 100%; margin-top: 8px; }
+.pro-charts { margin: 16px 0; }
+.pro-charts > summary { cursor: pointer; font-weight: 700; color: var(--gold); padding: 8px 0; }
