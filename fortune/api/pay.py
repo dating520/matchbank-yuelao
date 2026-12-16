@@ -153,6 +153,23 @@ async def pay_return(request: Request):
     return HTMLResponse(_RETURN_PAGE.format(title="付款成功，謝謝你！", body=f"已開通「{html.escape(name)}」。<br>訂單編號 <code>{html.escape(info)}</code>（換手機時可用它恢復）。<br>正在帶你回去…", script=script))
 
 
+@router.get("/api/pay/test_pass")
+def test_pass(code: str = "", p: str = "portrait"):
+    """站主測試用：網址帶對 PORTRAIT_TEST_CODE 就免費開通（預設畫像卡），不經 PAYUNi。
+    沒設 PORTRAIT_TEST_CODE 就完全關閉；測完把環境變數刪掉即可。"""
+    import hmac as _h
+    import secrets as _s
+    want = os.environ.get("PORTRAIT_TEST_CODE", "").strip()
+    if not want or len(want) < 12 or not _h.compare_digest(code, want) or p not in ent.PRODUCTS:
+        return HTMLResponse(_RETURN_PAGE.format(title="連結無效", body="這個測試連結已經失效。", script=""), status_code=403)
+    trade = "TEST" + _s.token_hex(4).upper()
+    tokens = [ent.issue(g, trade) for g in ent.grants(p)]
+    script = ("try{var k='matchbank.ent',a=JSON.parse(localStorage.getItem(k)||'[]');a.push.apply(a," + json.dumps(tokens)
+              + ");localStorage.setItem(k,JSON.stringify(a.slice(-10)));}catch(e){}setTimeout(function(){location.href='/#portrait'},1200);")
+    log.info("test pass issued %s for %s", trade, p)
+    return HTMLResponse(_RETURN_PAGE.format(title="測試用：已免費開通", body=f"已開通「{html.escape(ent.PRODUCTS[p]['name'])}」（測試，不收費）。正在帶你過去…", script=script))
+
+
 @router.post("/api/pay/notify")
 async def pay_notify(request: Request):
     payload = await _form(request)
