@@ -1632,10 +1632,10 @@ function buildPortraitCard(r, src, name) {
       cv.toBlob((blob) => {
         if (blob) {
           card.blob = blob; card.url = URL.createObjectURL(blob);
-          try { card.file = new File([blob], '命定另一半畫像卡.png', { type: 'image/png' }); } catch (e) { card.file = null; }
+          try { card.file = new File([blob], 'yuelao-portrait.jpg', { type: 'image/jpeg' }); } catch (e) { card.file = null; }
         }
         resolve(card);
-      }, 'image/png');
+      }, 'image/jpeg', 0.92);
     };
     img.onerror = () => resolve(card);
     img.src = src;
@@ -1649,11 +1649,12 @@ async function savePortraitCard(card) {
   if (!card.blob) { notice('畫像卡還在準備，請一秒後再按一次。'); await card.ready; return; }
   const mobile = /iPhone|iPad|iPod|Android|Line\//i.test(navigator.userAgent);
   if (mobile && card.file && navigator.canShare && navigator.canShare({ files: [card.file] })) {
-    try { await navigator.share({ files: [card.file], title: '我的命定另一半畫像卡' }); return; }
+    // 只傳檔案、不帶標題文字：LINE 等 App 收到「檔案＋文字」時常只取文字，對方就看到空白
+    try { await navigator.share({ files: [card.file] }); return; }
     catch (e) { if (e && e.name === 'AbortError') return; /* 其他錯誤：改用長按存圖 */ }
   }
   if (!mobile) {
-    const a = document.createElement('a'); a.download = '命定另一半畫像卡.png'; a.href = card.url;
+    const a = document.createElement('a'); a.download = '命定另一半畫像卡.jpg'; a.href = card.url;
     document.body.append(a); a.click(); a.remove(); return;
   }
   showPortraitOverlay(card.url);
