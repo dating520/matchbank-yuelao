@@ -130,3 +130,21 @@ def draw(image_prompt: str, want: str) -> dict[str, str] | None:
     except Exception as e:   # 網路、金鑰、額度問題：只給文字
         print(f"[portrait] 畫圖失敗：{e}")
     return None
+
+
+def startup_check() -> None:
+    """開機自檢（背景執行，只寫 log）：金鑰能不能用、畫圖模型找不找得到（查模型資料免費）。
+    設 PORTRAIT_SELFTEST=1 時再實際畫一張（約 0.03 美元），確認畫圖整條路通。"""
+    key = _google_key()
+    if not key:
+        print("[portrait] 自檢：沒設 GOOGLE_API_KEY，畫像卡只會給文字")
+        return
+    model = (os.environ.get("GOOGLE_IMAGE_MODEL") or IMAGE_MODEL_DEFAULT).strip()
+    try:
+        r = httpx.get(f"https://generativelanguage.googleapis.com/v1beta/models/{model}", headers={"x-goog-api-key": key}, timeout=20)
+        print(f"[portrait] 自檢：模型 {model} 查詢結果 HTTP {r.status_code} {'' if r.status_code == 200 else r.text[:200]}")
+    except Exception as e:
+        print(f"[portrait] 自檢：查模型失敗 {e}")
+    if os.environ.get("PORTRAIT_SELFTEST") == "1":
+        img = draw("a gentle smiling person with shoulder-length hair, wearing a cream knit sweater, in a sunny cafe", "female")
+        print(f"[portrait] 自檢：試畫一張 {'成功，' + str(len(img['data'])) + ' 字元 ' + img['mime'] if img else '失敗'}")

@@ -333,6 +333,16 @@ def api_synastry(req: SynastryRequest, request: Request):
         return do_synastry(req.a, req.b, school=_school(req))
 
 
+def _portrait_startup_check() -> None:
+    import threading
+    from fortune import portrait as _pt
+    threading.Thread(target=_pt.startup_check, daemon=True).start()
+
+
+if os.environ.get("LLM_BACKEND", "mock") != "mock":   # 正式站才自檢，測試不打外部
+    _portrait_startup_check()
+
+
 @app.post("/api/chat")
 def api_chat(req: ChatRequest, request: Request):
     paid = _entitled(request, "unlimited_chat")
