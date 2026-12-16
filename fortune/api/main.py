@@ -439,6 +439,12 @@ from fortune.api.pay import entitled as _entitled  # noqa: E402
 from fortune.api.pay import router as _pay_router  # noqa: E402
 
 app.include_router(_pay_router)
+@app.get("/api/version")
+def api_version():
+    """網頁比對用：版本不同就自動重新整理，客人不會卡在舊版。"""
+    return {"version": (os.environ.get("RENDER_GIT_COMMIT") or "dev")[:12]}
+
+
 @app.middleware("http")
 async def _no_cache_html(request: Request, call_next):
     """首頁（HTML）每次都跟伺服器確認有沒有新版，手機和 LINE 內建瀏覽器才不會一直用舊頁面。

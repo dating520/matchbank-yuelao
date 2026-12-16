@@ -382,8 +382,11 @@ def portrait(req: PortraitReq, request: Request):
         from fortune.portrait_card import compose
         host = (os.environ.get("PUBLIC_BASE_URL") or str(request.base_url)).split("//")[-1].strip("/")
         name = (req.birth.name or "").strip() or "你"
-        out["card"] = {"mime": "image/jpeg",
-                       "data": _b64.b64encode(compose(out, image["data"] if image else None, name, host)).decode()}
+        jpg = compose(out, image["data"] if image else None, name, host)
+        out["card"] = {"mime": "image/jpeg", "data": _b64.b64encode(jpg).decode()}
+        cid = _store_card(jpg)
+        out["card_pdf_url"] = f"/api/portrait/card/{cid}.pdf"
+        out["card_jpg_url"] = f"/api/portrait/card/{cid}.jpg"
     except Exception as e:  # noqa: BLE001
         log.warning("portrait card compose failed: %s", e)
     if image or not pt.image_ready():      # 畫圖失敗（Google 出錯）不扣次數，讓客人再按一次
@@ -391,3 +394,54 @@ def portrait(req: PortraitReq, request: Request):
         _PORTRAIT_LAST[trade] = out
     out["draws_left"] = max(0, PORTRAIT_MAX_DRAWS - used)
     return out
+
+
+# ---------- 畫像卡檔案（給 PDF／圖片下載連結用；手機直接開網址就能存，不靠網頁程式） ----------
+_CARD_MEM: dict[str, bytes] = {}
+CARD_TTL = 7 * 86400
+
+
+def _store_card(jpg: bytes) -> str:
+    import base64 as _b64
+    import secrets as _s
+    cid = _s.token_urlsafe(12)
+    r = _redis()
+    if r is not None:
+        try:
+            r.set(f"pcard:{cid}", _b64.b64encode(jpg).decode(), ex=CARD_TTL)
+            return cid
+        except Exception as e:  # noqa: BLE001
+            log.warning("card store redis failed: %s", e)
+    if len(_CARD_MEM) > 50:
+        _CARD_MEM.pop(next(iter(_CARD_MEM)))
+    _CARD_MEM[cid] = jpg
+    return cid
+
+
+def _load_card(cid: str) -> bytes | None:
+    import base64 as _b64
+    r = _redis()
+    if r is not None:
+        try:
+            v = r.get(f"pcard:{cid}")
+            if v:
+                return _b64.b64decode(v)
+        except Exception as e:  # noqa: BLE001
+            log.warning("card load redis failed: %s", e)
+    return _CARD_MEM.get(cid)
+
+
+@router.get("/api/portrait/card/{name}")
+def portrait_card_file(name: str):
+    from fastapi.responses import Response
+    cid, _, ext = name.rpartition(".")
+    jpg = _load_card(cid) if ext in ("pdf", "jpg") and cid else None
+    if not jpg:
+        return HTMLResponse(_RETURN_PAGE.format(title="畫像卡已過期", body="這張畫像卡的下載連結已經過期（保留 7 天），請回網站重新產生。", script=""), status_code=404)
+    if ext == "jpg":
+        return Response(jpg, media_type="image/jpeg", headers={"Content-Disposition": 'inline; filename="yuelao-portrait.jpg"'})
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.open(io.BytesIO(jpg)).convert("RGB").save(buf, "PDF", resolution=150)
+    return Response(buf.getvalue(), media_type="application/pdf", headers={"Content-Disposition": 'inline; filename="yuelao-portrait.pdf"'})

@@ -1022,3 +1022,5 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .product.flash { animation: portraitFlash 1.1s ease 2; }
 @keyframes portraitFlash { 50% { box-shadow: 0 0 0 4px var(--gold); } }
 .portrait-card-img { width: 100%; max-width: 420px; display: block; margin: 6px auto 14px; border-radius: 14px; -webkit-touch-callout: default; }
+a.btn { display: inline-block; text-decoration: none; text-align: center; }
+.portrait-card .product-actions { display: flex; flex-direction: column; gap: 8px; }

@@ -1611,7 +1611,9 @@ function renderPortrait(r, name) {
     r.where && el('p', { class: 'text' }, el('b', { text: `在哪裡比較容易遇到${who}：` }), r.where),
     el('p', { class: 'disclaimer', text: '畫像為 AI 依命盤特質創作的虛構插畫，不是真實人物。命理僅供參考。' }),
     el('div', { class: 'product-actions no-print' },
-      card && el('button', { class: 'btn primary', type: 'button', text: '儲存／分享畫像卡', onclick: () => savePortraitCard(card) }),
+      r.card_pdf_url && el('a', { class: 'btn primary', href: r.card_pdf_url, target: '_blank', rel: 'noopener', text: '📄 下載畫像卡 PDF' }),
+      r.card_jpg_url && el('a', { class: 'btn', href: r.card_jpg_url, target: '_blank', rel: 'noopener', text: '🖼️ 開啟畫像卡圖片（長按存相簿）' }),
+      !r.card_pdf_url && card && el('button', { class: 'btn primary', type: 'button', text: '儲存／分享畫像卡', onclick: () => savePortraitCard(card) }),
       r.draws_left > 0
         ? el('button', { class: 'btn', type: 'button', text: `重畫一次（還可以重畫 ${r.draws_left} 次）`, onclick: (ev) => runPremium('portrait', ev.currentTarget) })
         : el('span', { class: 'hint', text: r.image ? '已經重畫過了，記得把喜歡的畫像存下來喔。' : '' })));
@@ -1751,6 +1753,18 @@ function showPortraitOverlay(url) {
       el('button', { class: 'btn', type: 'button', text: '關閉', onclick: close })));
   document.body.append(box);
 }
+
+/** 網站更新後，開著的舊頁面自動重新整理（回到這個分頁時檢查） */
+let PAGE_VERSION = null;
+async function checkVersion() {
+  try {
+    const r = await fetch('/api/version', { cache: 'no-store' }).then((x) => x.json());
+    if (PAGE_VERSION === null) PAGE_VERSION = r.version;
+    else if (r.version && r.version !== PAGE_VERSION && !document.querySelector('.portrait-card, .premium-reading')) location.reload();
+  } catch (e) { /* 離線就算了 */ }
+}
+checkVersion();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
 
 function initPremium() {
   const form = $('#restore-form');
