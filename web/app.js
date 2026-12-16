@@ -1610,17 +1610,36 @@ function renderPortrait(r, name) {
 /** 畫出直式分享卡（畫像＋稱號＋關鍵字＋網址）。回傳 { ready: Promise, blob, url, file } */
 function buildPortraitCard(r, src, name) {
   const card = { blob: null, url: null, file: null };
-  card.ready = new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
+  card.ready = (async () => {
+    try {
+      // iPhone Safari 對很大的 data: 圖片常常「載入了卻畫不上畫布」：先轉成 Blob 再解碼，確定解碼完才畫
+      const srcBlob = await (await fetch(src)).blob();
+      let pic;
+      if (window.createImageBitmap) {
+        try { pic = await createImageBitmap(srcBlob); } catch (e) { pic = null; }
+      }
+      if (!pic) {
+        pic = new Image();
+        const u = URL.createObjectURL(srcBlob);
+        await new Promise((ok, bad) => { pic.onload = ok; pic.onerror = bad; pic.src = u; });
+        if (pic.decode) { try { await pic.decode(); } catch (e) { /* 已載入就好 */ } }
+      }
+      const pw = pic.naturalWidth || pic.width, ph = pic.naturalHeight || pic.height;
       const W = 1080, H = 1620, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const g = cv.getContext('2d');
       const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1b1530'); bg.addColorStop(1, '#3a1f2e');
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
       const iw = 920, ix = 80, iy = 150;
-      const h = Math.min(Math.round(iw * img.height / img.width), 1060);
-      g.save(); g.beginPath(); if (g.roundRect) g.roundRect(ix, iy, iw, h, 36); else g.rect(ix, iy, iw, h); g.clip();
-      g.drawImage(img, 0, 0, img.width, Math.round(img.width * h / iw), ix, iy, iw, h); g.restore();
+      const h = Math.min(Math.floor(iw * ph / pw), 1060);
+      const sh = Math.min(ph, Math.floor(pw * h / iw));   // 來源範圍不能超出圖片，Safari 超出 1px 就整張不畫
+      const drawPic = () => {
+        g.save(); g.beginPath(); if (g.roundRect) g.roundRect(ix, iy, iw, h, 36); else g.rect(ix, iy, iw, h); g.clip();
+        g.drawImage(pic, 0, 0, pw, sh, ix, iy, iw, h); g.restore();
+      };
+      drawPic();
+      // 檢查畫像區真的有畫上去（中間一小塊不是單一底色）；沒有就等一下再畫一次
+      const blank = () => { const d = g.getImageData(ix + iw / 2 - 20, iy + h / 2 - 20, 40, 40).data; let mn = 255, mx = 0; for (let i = 0; i < d.length; i += 4) { mn = Math.min(mn, d[i]); mx = Math.max(mx, d[i]); } return mx - mn < 3; };
+      if (blank()) { await new Promise((ok) => setTimeout(ok, 400)); drawPic(); }
       g.fillStyle = '#e8c77a'; g.textAlign = 'center';
       g.font = 'bold 54px "Noto Serif TC", serif'; g.fillText(`${name}的命定另一半`, W / 2, 100);
       g.font = 'bold 60px "Noto Serif TC", serif'; g.fillText(r.title || '', W / 2, iy + h + 100, W - 80);
@@ -1629,17 +1648,14 @@ function buildPortraitCard(r, src, name) {
       g.fillStyle = '#e8c77a'; g.font = '34px "Noto Sans TC", sans-serif';
       g.fillText('月老合盤｜免費測你們合不合', W / 2, H - 90);
       g.fillStyle = '#c9bfd6'; g.font = '30px sans-serif'; g.fillText(location.host, W / 2, H - 45);
-      cv.toBlob((blob) => {
-        if (blob) {
-          card.blob = blob; card.url = URL.createObjectURL(blob);
-          try { card.file = new File([blob], 'yuelao-portrait.jpg', { type: 'image/jpeg' }); } catch (e) { card.file = null; }
-        }
-        resolve(card);
-      }, 'image/jpeg', 0.92);
-    };
-    img.onerror = () => resolve(card);
-    img.src = src;
-  });
+      const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));
+      if (blob) {
+        card.blob = blob; card.url = URL.createObjectURL(blob);
+        try { card.file = new File([blob], 'yuelao-portrait.jpg', { type: 'image/jpeg' }); } catch (e) { card.file = null; }
+      }
+    } catch (e) { console.warn('畫像卡製作失敗', e); }
+    return card;
+  })();
   return card;
 }
 
