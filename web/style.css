@@ -1009,3 +1009,8 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .portrait-traits .tag { display: inline-block; margin: 2px 6px; color: var(--gold); }
 .portrait-card .text { text-align: left; }
 .portrait-want select { margin-left: 4px; }
+.portrait-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(10, 8, 20, .92); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.portrait-overlay-inner { max-width: 480px; width: 100%; max-height: 100%; overflow: auto; text-align: center; }
+.portrait-overlay-inner img { width: 100%; border-radius: 12px; -webkit-touch-callout: default; user-select: auto; }
+.portrait-overlay-tip { color: #f3e9dc; margin: 0 0 10px; font-size: 1rem; }
+.portrait-overlay .btn { margin-top: 12px; width: 100%; }

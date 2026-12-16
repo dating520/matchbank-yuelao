@@ -191,6 +191,7 @@ async function request(path, { method = 'GET', body } = {}) {
 /** 把 API 錯誤翻成使用者看得懂的訊息；需要時辰的 422 交給呼叫端處理 */
 function explainError(err) {
   if (!(err instanceof ApiError)) return err.message || String(err);
+  if (err.code === 'redraw_limit') return err.message;
   if (err.status === 429) return entValid('unlimited_chat') ? (err.message || '今日 AI 額度已用完，明天再來。') : '今日免費次數已用完，明天再來；或到「加值報告」開通 30 天無限追問。';
   if (err.status === 402) { switchTab('premium'); return err.message || '這是付費功能，請先購買。'; }
   if (err.status === 503) return '月老暫時休息中，請稍後再試。';
@@ -1459,7 +1460,7 @@ function renderPremium() {
           : p.id === 'unlimited_chat'
           ? el('button', { class: 'btn primary', type: 'button', text: '去問月老', onclick: () => switchTab('chat') })
           : p.id === 'portrait'
-          ? [portraitWantSelect(), el('button', { class: 'btn primary', type: 'button', text: '畫出我的另一半', onclick: (ev) => runPremium('portrait', ev.currentTarget) })]
+          ? [portraitWantSelect(), el('button', { class: 'btn primary', type: 'button', text: '畫出我的另一半', onclick: (ev) => runPremium('portrait', ev.currentTarget) }), el('span', { class: 'hint', text: '每次購買可畫一次＋重畫一次' })]
           : el('button', { class: 'btn primary', type: 'button', text: '產生報告', onclick: (ev) => runPremium(p.id, ev.currentTarget) })]
       : [el('button', { class: 'btn primary', type: 'button', text: `購買 NT$${p.amount}`, disabled: !premium.ready, title: premium.ready ? null : '線上付款設定中', onclick: (ev) => buyPremium(p.id, ev.currentTarget) })];
     append(list, el('div', { class: `card product${owned ? ' is-owned' : ''}` },
@@ -1567,6 +1568,8 @@ function portraitWantSelect() {
 function renderPortrait(r, name) {
   const src = r.image ? `data:${r.image.mime};base64,${r.image.data}` : null;
   const who = r.want === 'male' ? '他' : '她';
+  // 先把分享卡畫好：手機（尤其 iPhone、LINE 內建瀏覽器）要在按下按鈕的當下就拿得到圖，才能分享／儲存
+  const card = src ? buildPortraitCard(r, src, name) : null;
   return el('div', { class: 'card portrait-card' },
     el('h2', { class: 'premium-title', text: `${name}的命定另一半` }),
     src ? el('img', { class: 'portrait-img', src, alt: r.title || '命定另一半畫像' })
@@ -1577,33 +1580,72 @@ function renderPortrait(r, name) {
     r.where && el('p', { class: 'text' }, el('b', { text: `在哪裡比較容易遇到${who}：` }), r.where),
     el('p', { class: 'disclaimer', text: '畫像為 AI 依命盤特質創作的虛構插畫，不是真實人物。命理僅供參考。' }),
     el('div', { class: 'product-actions no-print' },
-      src && el('button', { class: 'btn primary', type: 'button', text: '下載畫像卡', onclick: () => downloadPortraitCard(r, src, name) }),
-      el('button', { class: 'btn', type: 'button', text: '重畫一次', onclick: (ev) => runPremium('portrait', ev.currentTarget) })));
+      card && el('button', { class: 'btn primary', type: 'button', text: '儲存／分享畫像卡', onclick: () => savePortraitCard(card) }),
+      r.draws_left > 0
+        ? el('button', { class: 'btn', type: 'button', text: `重畫一次（還可以重畫 ${r.draws_left} 次）`, onclick: (ev) => runPremium('portrait', ev.currentTarget) })
+        : el('span', { class: 'hint', text: r.image ? '已經重畫過了，記得把喜歡的畫像存下來喔。' : '' })));
 }
 
-/** 把畫像＋稱號＋關鍵字＋網址畫成一張直式卡片下載（分享出去就是月老合盤的廣告） */
-function downloadPortraitCard(r, src, name) {
-  const img = new Image();
-  img.onload = () => {
-    const W = 1080, H = 1620, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d');
-    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1b1530'); bg.addColorStop(1, '#3a1f2e');
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    const iw = 920, ih = Math.round(iw * img.height / img.width), ix = 80, iy = 150;
-    const h = Math.min(ih, 1060);
-    g.save(); g.beginPath(); g.roundRect ? g.roundRect(ix, iy, iw, h, 36) : g.rect(ix, iy, iw, h); g.clip();
-    g.drawImage(img, 0, 0, img.width, Math.round(img.width * h / iw), ix, iy, iw, h); g.restore();
-    g.fillStyle = '#e8c77a'; g.textAlign = 'center';
-    g.font = 'bold 54px "Noto Serif TC", serif'; g.fillText(`${name}的命定另一半`, W / 2, 100);
-    g.font = 'bold 60px "Noto Serif TC", serif'; g.fillText(r.title || '', W / 2, iy + h + 100, W - 80);
-    g.fillStyle = '#f3e9dc'; g.font = '40px "Noto Sans TC", sans-serif';
-    g.fillText((r.traits || []).map((t) => `#${t}`).join('　'), W / 2, iy + h + 170, W - 80);
-    g.fillStyle = '#e8c77a'; g.font = '34px "Noto Sans TC", sans-serif';
-    g.fillText('月老合盤｜免費測你們合不合', W / 2, H - 90);
-    g.fillStyle = '#c9bfd6'; g.font = '30px sans-serif'; g.fillText(location.host, W / 2, H - 45);
-    const a = document.createElement('a'); a.download = '命定另一半畫像卡.png'; a.href = cv.toDataURL('image/png'); a.click();
-  };
-  img.src = src;
+/** 畫出直式分享卡（畫像＋稱號＋關鍵字＋網址）。回傳 { ready: Promise, blob, url, file } */
+function buildPortraitCard(r, src, name) {
+  const card = { blob: null, url: null, file: null };
+  card.ready = new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const W = 1080, H = 1620, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d');
+      const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1b1530'); bg.addColorStop(1, '#3a1f2e');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const iw = 920, ix = 80, iy = 150;
+      const h = Math.min(Math.round(iw * img.height / img.width), 1060);
+      g.save(); g.beginPath(); if (g.roundRect) g.roundRect(ix, iy, iw, h, 36); else g.rect(ix, iy, iw, h); g.clip();
+      g.drawImage(img, 0, 0, img.width, Math.round(img.width * h / iw), ix, iy, iw, h); g.restore();
+      g.fillStyle = '#e8c77a'; g.textAlign = 'center';
+      g.font = 'bold 54px "Noto Serif TC", serif'; g.fillText(`${name}的命定另一半`, W / 2, 100);
+      g.font = 'bold 60px "Noto Serif TC", serif'; g.fillText(r.title || '', W / 2, iy + h + 100, W - 80);
+      g.fillStyle = '#f3e9dc'; g.font = '40px "Noto Sans TC", sans-serif';
+      g.fillText((r.traits || []).map((t) => `#${t}`).join('　'), W / 2, iy + h + 170, W - 80);
+      g.fillStyle = '#e8c77a'; g.font = '34px "Noto Sans TC", sans-serif';
+      g.fillText('月老合盤｜免費測你們合不合', W / 2, H - 90);
+      g.fillStyle = '#c9bfd6'; g.font = '30px sans-serif'; g.fillText(location.host, W / 2, H - 45);
+      cv.toBlob((blob) => {
+        if (blob) {
+          card.blob = blob; card.url = URL.createObjectURL(blob);
+          try { card.file = new File([blob], '命定另一半畫像卡.png', { type: 'image/png' }); } catch (e) { card.file = null; }
+        }
+        resolve(card);
+      }, 'image/png');
+    };
+    img.onerror = () => resolve(card);
+    img.src = src;
+  });
+  return card;
+}
+
+/** 儲存／分享：手機能分享檔案就叫出分享選單（可「儲存影像」到相簿）；
+ *  不行（LINE 內建瀏覽器等）就開一張大圖，請客人長按存圖；電腦直接下載。 */
+async function savePortraitCard(card) {
+  if (!card.blob) { notice('畫像卡還在準備，請一秒後再按一次。'); await card.ready; return; }
+  const mobile = /iPhone|iPad|iPod|Android|Line\//i.test(navigator.userAgent);
+  if (mobile && card.file && navigator.canShare && navigator.canShare({ files: [card.file] })) {
+    try { await navigator.share({ files: [card.file], title: '我的命定另一半畫像卡' }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; /* 其他錯誤：改用長按存圖 */ }
+  }
+  if (!mobile) {
+    const a = document.createElement('a'); a.download = '命定另一半畫像卡.png'; a.href = card.url;
+    document.body.append(a); a.click(); a.remove(); return;
+  }
+  showPortraitOverlay(card.url);
+}
+
+function showPortraitOverlay(url) {
+  const close = () => box.remove();
+  const box = el('div', { class: 'portrait-overlay no-print', onclick: (ev) => { if (ev.target === box) close(); } },
+    el('div', { class: 'portrait-overlay-inner' },
+      el('p', { class: 'portrait-overlay-tip', text: '👆 長按下面的圖片，選「儲存圖片」或「加入照片」，就能存到手機相簿' }),
+      el('img', { src: url, alt: '命定另一半畫像卡' }),
+      el('button', { class: 'btn', type: 'button', text: '關閉', onclick: close })));
+  document.body.append(box);
 }
 
 function initPremium() {

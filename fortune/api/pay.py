@@ -267,11 +267,46 @@ class PortraitReq(BaseModel):
     want: str | None = None      # female / male；沒給就看命主性別的相反
 
 
+PORTRAIT_MAX_DRAWS = 2          # 一次購買：第一次畫＋重畫 1 次
+_PORTRAIT_LAST: dict[str, dict] = {}   # 最後一次結果（記憶體），用完次數後再按就把這張還給客人
+
+
+def _portrait_uses_path():
+    from fortune.config import get_settings
+    return get_settings().data_dir / "portrait_uses.json"
+
+
+def _portrait_uses() -> dict[str, int]:
+    try:
+        return json.loads(_portrait_uses_path().read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _portrait_use(trade: str) -> int:
+    d = _portrait_uses()
+    d[trade] = d.get(trade, 0) + 1
+    try:
+        p = _portrait_uses_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(d), encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger(__name__).warning("portrait uses 寫檔失敗：%s", e)
+    return d[trade]
+
+
 @router.post("/api/premium/portrait")
 def portrait(req: PortraitReq, request: Request):
-    """命定另一半畫像卡：主 LLM 寫描述（付費保留思考），Google 畫插畫；畫不出來照樣給文字。"""
+    """命定另一半畫像卡：主 LLM 寫描述（付費保留思考），Google 畫插畫；畫不出來照樣給文字。
+    一次購買可畫 2 次（第一次＋重畫 1 次）；畫圖失敗的那次不算。"""
     if (r := _guard(request, "portrait")):
         return r
+    trade = str((entitled(request, "portrait") or {}).get("t") or "")
+    used = _portrait_uses().get(trade, 0)
+    if used >= PORTRAIT_MAX_DRAWS:
+        if trade in _PORTRAIT_LAST:
+            return {**_PORTRAIT_LAST[trade], "draws_left": 0, "limit_reached": True}
+        return _err(429, "redraw_limit", "這張畫像卡已經畫過 2 次（第一次＋重畫 1 次），不能再重畫了。之前畫好的圖請用「儲存／分享畫像卡」存下來。")
     from fortune import portrait as pt
     want = req.want if req.want in ("female", "male") else ("male" if req.birth.gender == "female" else "female")
     tok = _premium_thinking()
@@ -287,4 +322,9 @@ def portrait(req: PortraitReq, request: Request):
         limits.add_cost(pt.IMAGE_COST_USD, kind="premium_portrait_image", backend="google",
                         model=os.environ.get("GOOGLE_IMAGE_MODEL") or pt.IMAGE_MODEL_DEFAULT)
     data.pop("image_prompt", None)
-    return {"product": "portrait", **data, "image": image, "image_ready": pt.image_ready()}
+    out = {"product": "portrait", **data, "image": image, "image_ready": pt.image_ready()}
+    if image or not pt.image_ready():      # 畫圖失敗（Google 出錯）不扣次數，讓客人再按一次
+        used = _portrait_use(trade)
+        _PORTRAIT_LAST[trade] = out
+    out["draws_left"] = max(0, PORTRAIT_MAX_DRAWS - used)
+    return out
