@@ -276,6 +276,35 @@ def _portrait_uses_path():
     return get_settings().data_dir / "portrait_uses.json"
 
 
+_REDIS = None
+
+
+def _redis():
+    """有設 REDIS_URL（Render Key Value）就用它記次數：網站休眠、重新部署都不會清掉。"""
+    global _REDIS
+    url = os.environ.get("REDIS_URL", "").strip()
+    if not url:
+        return None
+    if _REDIS is None:
+        try:
+            import redis
+            _REDIS = redis.Redis.from_url(url, socket_timeout=3, decode_responses=True)
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger(__name__).warning("Redis 連不上，改用本機檔案：%s", e)
+            return None
+    return _REDIS
+
+
+def _portrait_used(trade: str) -> int:
+    r = _redis()
+    if r is not None:
+        try:
+            return int(r.get(f"portrait:{trade}") or 0)
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger(__name__).warning("Redis 讀取失敗：%s", e)
+    return _portrait_uses().get(trade, 0)
+
+
 def _portrait_uses() -> dict[str, int]:
     try:
         return json.loads(_portrait_uses_path().read_text(encoding="utf-8"))
@@ -284,6 +313,14 @@ def _portrait_uses() -> dict[str, int]:
 
 
 def _portrait_use(trade: str) -> int:
+    r = _redis()
+    if r is not None:
+        try:
+            n = int(r.incr(f"portrait:{trade}"))
+            r.expire(f"portrait:{trade}", 120 * 86400)   # 憑證 30 天，留久一點
+            return n
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger(__name__).warning("Redis 寫入失敗，改用本機檔案：%s", e)
     d = _portrait_uses()
     d[trade] = d.get(trade, 0) + 1
     try:
@@ -302,7 +339,7 @@ def portrait(req: PortraitReq, request: Request):
     if (r := _guard(request, "portrait")):
         return r
     trade = str((entitled(request, "portrait") or {}).get("t") or "")
-    used = _portrait_uses().get(trade, 0)
+    used = _portrait_used(trade)
     if used >= PORTRAIT_MAX_DRAWS:
         if trade in _PORTRAIT_LAST:
             return {**_PORTRAIT_LAST[trade], "draws_left": 0, "limit_reached": True}
