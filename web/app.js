@@ -1450,6 +1450,7 @@ function renderPremium() {
   if (!premium.products.length) { append(list, el('p', { class: 'empty', text: '加值報告暫時無法載入，請稍後再試。' })); return; }
   if (premium.sandbox) append(list, el('p', { class: 'notice error', text: '⚠️ 測試模式：目前連的是 PAYUNi 測試環境，不會真的扣款。' }));
   if (premium.promo && premium.promo_end) append(list, el('p', { class: 'promo-banner', text: `🎉 月老合盤上線優惠：單項報告 NT$199、畫像卡 NT$99、三合一 NT$499，優惠到 ${fmtDate(premium.promo_end - 1)}` }));
+  if (entValid('portrait') && !$('#premium-report').childElementCount) { const b = savedPortraitBlock(); if (b) $('#premium-report').append(b); }
   const order = (p) => (p.id === 'portrait' ? 0 : 1);
   for (const p of [...premium.products].sort((a, b) => order(a) - order(b))) {
     const owned = p.includes ? (p.includes.every((i) => entValid(i)) ? entValid(p.includes[0]) : null) : entValid(p.id);
@@ -1591,10 +1592,18 @@ function renderPortrait(r, name) {
   const who = r.want === 'male' ? '他' : '她';
   // 先把分享卡畫好：手機（尤其 iPhone、LINE 內建瀏覽器）要在按下按鈕的當下就拿得到圖，才能分享／儲存
   const card = src ? buildPortraitCard(r, src, name) : null;
+  const preview = el('div', { class: 'portrait-card-preview' });
+  const rawImg = src ? el('img', { class: 'portrait-img', src, alt: r.title || '命定另一半畫像' }) : null;
+  if (card) card.ready.then((c) => {
+    if (!c.url) return;
+    if (rawImg) rawImg.remove();   // 卡片做好就只顯示卡片，免得畫像出現兩次
+    clear(preview).append(el('p', { class: 'hint', text: '👇 這就是你的畫像卡（手機可長按圖片存到相簿）' }), el('img', { class: 'portrait-card-img', src: c.url, alt: '命定另一半畫像卡' }));
+    savePortraitLocal(c.blob, r);
+  });
   return el('div', { class: 'card portrait-card' },
+    preview,
     el('h2', { class: 'premium-title', text: `${name}的命定另一半` }),
-    src ? el('img', { class: 'portrait-img', src, alt: r.title || '命定另一半畫像' })
-      : el('p', { class: 'hint', text: r.image_ready ? '畫像這次沒有畫成功，按下方「重畫一次」再試試。' : '畫像功能準備中，先看月老的文字描述。' }),
+    rawImg || el('p', { class: 'hint', text: r.image_ready ? '畫像這次沒有畫成功，按下方「重畫一次」再試試。' : '畫像功能準備中，先看月老的文字描述。' }),
     el('h3', { class: 'portrait-title', text: r.title || '' }),
     el('p', { class: 'portrait-traits' }, (r.traits || []).map((t) => el('span', { class: 'tag', text: `#${t}` }))),
     el('p', { class: 'text', style: 'white-space: pre-wrap', text: r.description || '' }),
@@ -1680,6 +1689,26 @@ function buildPortraitCard(r, src, name) {
     return card;
   })();
   return card;
+}
+
+/** 把最後一張畫像卡存在這支手機（只存做好的 JPG 卡片，約幾百 KB），重開網頁不用重畫就能再存 */
+function savePortraitLocal(blob, r) {
+  const fr = new FileReader();
+  fr.onload = () => { try { localStorage.setItem('matchbank.portrait', JSON.stringify({ card: fr.result, title: r.title || '', at: Date.now() })); } catch (e) { /* 空間不夠就算了 */ } };
+  fr.readAsDataURL(blob);
+}
+
+function savedPortraitBlock() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem('matchbank.portrait') || 'null'); } catch (e) { s = null; }
+  if (!s || !s.card) return null;
+  const card = { url: s.card, blob: null, file: null };
+  card.ready = fetch(s.card).then((x) => x.blob()).then((b) => { card.blob = b; try { card.file = new File([b], 'yuelao-portrait.jpg', { type: 'image/jpeg' }); } catch (e) { /* 忽略 */ } return card; });
+  return el('div', { class: 'card portrait-card' },
+    el('h3', { text: '我上次畫的畫像卡' }),
+    el('img', { class: 'portrait-card-img', src: s.card, alt: s.title || '命定另一半畫像卡' }),
+    el('div', { class: 'product-actions no-print' },
+      el('button', { class: 'btn primary', type: 'button', text: '儲存／分享畫像卡', onclick: async () => { await card.ready; savePortraitCard(card); } })));
 }
 
 /** 儲存／分享：手機能分享檔案就叫出分享選單（可「儲存影像」到相簿）；

@@ -267,7 +267,7 @@ class PortraitReq(BaseModel):
     want: str | None = None      # female / male；沒給就看命主性別的相反
 
 
-PORTRAIT_MAX_DRAWS = 2          # 一次購買：第一次畫＋重畫 1 次
+PORTRAIT_MAX_DRAWS = int(os.environ.get("PORTRAIT_MAX_DRAWS") or 2)   # 一次購買：第一次畫＋重畫 1 次（測試時可暫時調高）
 _PORTRAIT_LAST: dict[str, dict] = {}   # 最後一次結果（記憶體），用完次數後再按就把這張還給客人
 
 
@@ -343,7 +343,7 @@ def portrait(req: PortraitReq, request: Request):
     if used >= PORTRAIT_MAX_DRAWS:
         if trade in _PORTRAIT_LAST:
             return {**_PORTRAIT_LAST[trade], "draws_left": 0, "limit_reached": True}
-        return _err(429, "redraw_limit", "這張畫像卡已經畫過 2 次（第一次＋重畫 1 次），不能再重畫了。之前畫好的圖請用「儲存／分享畫像卡」存下來。")
+        return _err(429, "redraw_limit", f"這張畫像卡已經畫過 {PORTRAIT_MAX_DRAWS} 次，不能再重畫了。之前畫好的圖請用「儲存／分享畫像卡」存下來。")
     from fortune import portrait as pt
     want = req.want if req.want in ("female", "male") else ("male" if req.birth.gender == "female" else "female")
     tok = _premium_thinking()
