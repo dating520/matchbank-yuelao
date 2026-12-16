@@ -439,4 +439,14 @@ from fortune.api.pay import entitled as _entitled  # noqa: E402
 from fortune.api.pay import router as _pay_router  # noqa: E402
 
 app.include_router(_pay_router)
+@app.middleware("http")
+async def _no_cache_html(request: Request, call_next):
+    """首頁（HTML）每次都跟伺服器確認有沒有新版，手機和 LINE 內建瀏覽器才不會一直用舊頁面。
+    JS／CSS 檔名帶版本號，照常快取。"""
+    resp = await call_next(request)
+    if resp.headers.get("content-type", "").startswith("text/html"):
+        resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
+
+
 app.mount("/", StaticFiles(directory=str(ROOT / "web"), html=True), name="web")
