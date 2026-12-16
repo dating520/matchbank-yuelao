@@ -43,6 +43,8 @@ from contextvars import ContextVar
 
 # 每請求的 LLM 覆寫（使用者自帶金鑰、自選模型）；只活在這個請求的 context，不落地、不進日誌
 REQUEST_LLM: ContextVar[dict[str, Any] | None] = ContextVar("REQUEST_LLM", default=None)
+# 付費報告：思考深度另外設（免費解讀關掉思考求快，付費報告保留思考求深）；None＝照 .env 的 LLM_THINKING
+THINKING_OVERRIDE: ContextVar[str | None] = ContextVar("THINKING_OVERRIDE", default=None)
 
 
 @dataclass
@@ -105,6 +107,8 @@ def thinking_mode(p: Provider | None = None) -> str:
     p = p or resolve()
     if p.thinking:
         return p.thinking
+    if (o := THINKING_OVERRIDE.get()):
+        return o
     from fortune.config import get_settings
     return (get_settings().llm_thinking or "default").lower()
 

@@ -206,9 +206,22 @@ def _guard(request: Request, product: str) -> JSONResponse | None:
     return None
 
 
+def _premium_thinking():
+    """付費報告用的思考深度：PREMIUM_THINKING（預設 default＝模型自己的思考）。在工作執行緒裡設定。"""
+    from fortune.reading.providers import THINKING_OVERRIDE
+    return THINKING_OVERRIDE.set((os.environ.get("PREMIUM_THINKING") or "default").strip().lower())
+
+
+def _synastry_deep(a: BirthInput, b: BirthInput):
+    from fortune.bazi.synastry import synastry as do_synastry
+    _premium_thinking()
+    return do_synastry(a, b)
+
+
 def _one(system: str, birth: BirthInput, focus: str, today: date | None, kind: str) -> dict:
     from fortune.reading.report import make_reading
     from fortune.ziwei.engine import NeedsBirthTime
+    _premium_thinking()
     try:
         reading, _ = make_reading(system, birth, focus=focus, today=today)
     except NeedsBirthTime:
@@ -241,9 +254,8 @@ class DeepReq(BaseModel):
 def deep_synastry(req: DeepReq, request: Request):
     if (r := _guard(request, "deep_synastry")):
         return r
-    from fortune.bazi.synastry import synastry as do_synastry
     with ThreadPoolExecutor(3) as ex:
-        fs = ex.submit(do_synastry, req.a, req.b)
+        fs = ex.submit(_synastry_deep, req.a, req.b)
         fa = ex.submit(_one, "bazi", req.a, DEEP_FOCUS, None, "premium_deep")
         fb = ex.submit(_one, "bazi", req.b, DEEP_FOCUS, None, "premium_deep")
         syn = fs.result()
