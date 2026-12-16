@@ -1625,12 +1625,12 @@ function buildPortraitCard(r, src, name) {
         if (pic.decode) { try { await pic.decode(); } catch (e) { /* 已載入就好 */ } }
       }
       const pw = pic.naturalWidth || pic.width, ph = pic.naturalHeight || pic.height;
-      const W = 1080, H = 1620, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;   // 直式 9:16，適合限動與 LINE
       const g = cv.getContext('2d');
       const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1b1530'); bg.addColorStop(1, '#3a1f2e');
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      const iw = 920, ix = 80, iy = 150;
-      const h = Math.min(Math.floor(iw * ph / pw), 1060);
+      const iw = 640, ix = (W - 640) / 2, iy = 130;
+      const h = Math.min(Math.floor(iw * ph / pw), 853);
       const sh = Math.min(ph, Math.floor(pw * h / iw));   // 來源範圍不能超出圖片，Safari 超出 1px 就整張不畫
       const drawPic = () => {
         g.save(); g.beginPath(); if (g.roundRect) g.roundRect(ix, iy, iw, h, 36); else g.rect(ix, iy, iw, h); g.clip();
@@ -1641,11 +1641,34 @@ function buildPortraitCard(r, src, name) {
       const blank = () => { const d = g.getImageData(ix + iw / 2 - 20, iy + h / 2 - 20, 40, 40).data; let mn = 255, mx = 0; for (let i = 0; i < d.length; i += 4) { mn = Math.min(mn, d[i]); mx = Math.max(mx, d[i]); } return mx - mn < 3; };
       if (blank()) { await new Promise((ok) => setTimeout(ok, 400)); drawPic(); }
       g.fillStyle = '#e8c77a'; g.textAlign = 'center';
-      g.font = 'bold 54px "Noto Serif TC", serif'; g.fillText(`${name}的命定另一半`, W / 2, 100);
-      g.font = 'bold 60px "Noto Serif TC", serif'; g.fillText(r.title || '', W / 2, iy + h + 100, W - 80);
-      g.fillStyle = '#f3e9dc'; g.font = '40px "Noto Sans TC", sans-serif';
-      g.fillText((r.traits || []).map((t) => `#${t}`).join('　'), W / 2, iy + h + 170, W - 80);
-      g.fillStyle = '#e8c77a'; g.font = '34px "Noto Sans TC", sans-serif';
+      g.font = 'bold 52px "Noto Serif TC", serif'; g.fillText(`${name}的命定另一半`, W / 2, 90);
+      let y = iy + h + 85;
+      g.font = 'bold 56px "Noto Serif TC", serif'; g.fillText(r.title || '', W / 2, y, W - 80);
+      y += 62; g.fillStyle = '#f3e9dc'; g.font = '38px "Noto Sans TC", sans-serif';
+      g.fillText((r.traits || []).map((t) => `#${t}`).join('　'), W / 2, y, W - 80);
+      // 文字敘述：逐字換行（中文沒有空白可斷），放不下的最後一行加「…」
+      const wrap = (text, maxW) => {
+        const lines = []; let line = '';
+        for (const ch of String(text || '').replace(/\s+/g, ' ').trim()) {
+          if (g.measureText(line + ch).width > maxW && line) { lines.push(line); line = ch.trim(); } else line += ch;
+        }
+        if (line) lines.push(line);
+        return lines;
+      };
+      const footerTop = H - 150, lh = 50, tx = 90, tw = W - 180;
+      g.textAlign = 'left'; g.fillStyle = '#f3e9dc'; g.font = '34px "Noto Sans TC", sans-serif';
+      const who = r.want === 'male' ? '他' : '她';
+      const whereLines = r.where ? (() => { g.font = '32px "Noto Sans TC", sans-serif'; const l = wrap(`📍 在哪裡容易遇到${who}：${r.where}`, tw); g.font = '34px "Noto Sans TC", sans-serif'; return l; })() : [];
+      y += 70;
+      const room = Math.floor((footerTop - y - whereLines.length * 46 - (whereLines.length ? 24 : 0)) / lh);
+      let desc = wrap(r.description, tw);
+      if (desc.length > room) { desc = desc.slice(0, Math.max(room, 1)); const last = desc.length - 1; desc[last] = desc[last].slice(0, -1) + '…'; }
+      for (const l of desc) { g.fillText(l, tx, y); y += lh; }
+      if (whereLines.length) {
+        y += 24; g.fillStyle = '#e8c77a'; g.font = '32px "Noto Sans TC", sans-serif';
+        for (const l of whereLines) { g.fillText(l, tx, y); y += 46; }
+      }
+      g.textAlign = 'center'; g.fillStyle = '#e8c77a'; g.font = '34px "Noto Sans TC", sans-serif';
       g.fillText('月老合盤｜免費測你們合不合', W / 2, H - 90);
       g.fillStyle = '#c9bfd6'; g.font = '30px sans-serif'; g.fillText(location.host, W / 2, H - 45);
       const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));
