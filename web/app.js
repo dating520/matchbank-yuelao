@@ -1257,7 +1257,7 @@ async function requestReading(focus) {
     ].filter(Boolean) : [];
     renderReading(reading, null, extra.length ? '八字的看法' : null);
     for (const [sys, title, wait, label] of extra) await appendReadingPart(sys, title, wait, label, birth, focus, area);
-    if (!ADMIN) { area.append(proChartsBlock()); area.append(moreDetailCard()); }
+    if (!ADMIN) { area.append(portraitPromo()); area.append(proChartsBlock()); area.append(moreDetailCard()); }
     appendEventPicks(area);
   } catch (e) {
     stopWait();
@@ -1450,7 +1450,8 @@ function renderPremium() {
   if (!premium.products.length) { append(list, el('p', { class: 'empty', text: '加值報告暫時無法載入，請稍後再試。' })); return; }
   if (premium.sandbox) append(list, el('p', { class: 'notice error', text: '⚠️ 測試模式：目前連的是 PAYUNi 測試環境，不會真的扣款。' }));
   if (premium.promo && premium.promo_end) append(list, el('p', { class: 'promo-banner', text: `🎉 月老合盤上線優惠：單項報告 NT$199、畫像卡 NT$99、三合一 NT$499，優惠到 ${fmtDate(premium.promo_end - 1)}` }));
-  for (const p of premium.products) {
+  const order = (p) => (p.id === 'portrait' ? 0 : 1);
+  for (const p of [...premium.products].sort((a, b) => order(a) - order(b))) {
     const owned = p.includes ? (p.includes.every((i) => entValid(i)) ? entValid(p.includes[0]) : null) : entValid(p.id);
     const info = PRODUCT_INFO[p.id] || {};
     const actions = owned
@@ -1463,7 +1464,7 @@ function renderPremium() {
           ? [portraitWantSelect(), el('button', { class: 'btn primary', type: 'button', text: '畫出我的另一半', onclick: (ev) => runPremium('portrait', ev.currentTarget) }), el('span', { class: 'hint', text: '每次購買可畫一次＋重畫一次' })]
           : el('button', { class: 'btn primary', type: 'button', text: '產生報告', onclick: (ev) => runPremium(p.id, ev.currentTarget) })]
       : [el('button', { class: 'btn primary', type: 'button', text: `購買 NT$${p.amount}`, disabled: !premium.ready, title: premium.ready ? null : '線上付款設定中', onclick: (ev) => buyPremium(p.id, ev.currentTarget) })];
-    append(list, el('div', { class: `card product${owned ? ' is-owned' : ''}` },
+    append(list, el('div', { class: `card product${owned ? ' is-owned' : ''}${p.id === 'portrait' ? ' product-portrait' : ''}`, 'data-product': p.id },
       el('h3', {}, `${info.icon || ''} ${p.name}`, el('span', { class: 'price' }, p.compare_at && el('s', { class: 'was', text: `NT$${p.compare_at}` }), `NT$${p.amount}`)),
       el('p', { class: 'text', text: p.desc }),
       info.need && el('p', { class: 'hint', text: info.need }),
@@ -1554,6 +1555,26 @@ async function runPremium(product, btn) {
     clear(area);
     notice(explainError(e), 'error');
   } finally { setBusy(btn, false); }
+}
+
+/** 顯眼入口：帶到「加值報告」的畫像卡並閃一下 */
+function goToPortrait() {
+  switchTab('premium');
+  const tryScroll = (n) => {
+    const c = document.querySelector('.product[data-product="portrait"]');
+    if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 2200); }
+    else if (n > 0) setTimeout(() => tryScroll(n - 1), 300);
+  };
+  tryScroll(10);
+}
+
+function portraitPromo() {
+  const p = (premium.products || []).find((x) => x.id === 'portrait');
+  const price = p ? `NT$${p.amount}` : '';
+  return el('div', { class: 'card portrait-promo no-print' },
+    el('h3', { text: '🎨 想看看「命定的那個人」長什麼樣子嗎？' }),
+    el('p', { class: 'text', text: '月老依你的八字配偶星、紫微夫妻宮，畫出最適合你的另一半，還會告訴你在哪裡比較容易遇到。畫好可以存到手機、分享給朋友。不用上傳照片。' }),
+    el('button', { class: 'btn primary', type: 'button', text: `畫出我的命定另一半${price ? `（${price}）` : ''}`, onclick: goToPortrait }));
 }
 
 /** 畫像卡：想看的另一半是女生還是男生（預設看上方性別的相反） */
@@ -1652,6 +1673,8 @@ function initPremium() {
   const form = $('#restore-form');
   if (form) form.addEventListener('submit', restorePremium);
   const qs = new URLSearchParams(location.search);
+  if (location.hash === '#portrait') { goToPortrait(); history.replaceState(history.state, '', location.pathname + '#premium'); }
+  window.addEventListener('hashchange', () => { if (location.hash === '#portrait') { goToPortrait(); history.replaceState(history.state, '', location.pathname + '#premium'); } });
   if (qs.get('paid') || location.hash === '#premium') {
     switchTab('premium');
     if (qs.get('paid')) {
