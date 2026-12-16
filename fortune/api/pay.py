@@ -260,3 +260,31 @@ def deep_synastry(req: DeepReq, request: Request):
         fb = ex.submit(_one, "bazi", req.b, DEEP_FOCUS, None, "premium_deep")
         syn = fs.result()
         return {"product": "deep_synastry", "synastry": syn.model_dump(mode="json"), "a": fa.result(), "b": fb.result()}
+
+
+class PortraitReq(BaseModel):
+    birth: BirthInput
+    want: str | None = None      # female / male；沒給就看命主性別的相反
+
+
+@router.post("/api/premium/portrait")
+def portrait(req: PortraitReq, request: Request):
+    """命定另一半畫像卡：主 LLM 寫描述（付費保留思考），Google 畫插畫；畫不出來照樣給文字。"""
+    if (r := _guard(request, "portrait")):
+        return r
+    from fortune import portrait as pt
+    want = req.want if req.want in ("female", "male") else ("male" if req.birth.gender == "female" else "female")
+    tok = _premium_thinking()
+    try:
+        data, res = pt.describe(req.birth, want)
+    finally:
+        from fortune.reading.providers import THINKING_OVERRIDE
+        THINKING_OVERRIDE.reset(tok)
+    limits.add_cost(res.cost_usd, kind="premium_portrait", backend=res.backend, model=res.model, byok=res.byok,
+                    input_tokens=res.input_tokens, output_tokens=res.output_tokens)
+    image = pt.draw(str(data.get("image_prompt") or ""), want)
+    if image:
+        limits.add_cost(pt.IMAGE_COST_USD, kind="premium_portrait_image", backend="google",
+                        model=os.environ.get("GOOGLE_IMAGE_MODEL") or pt.IMAGE_MODEL_DEFAULT)
+    data.pop("image_prompt", None)
+    return {"product": "portrait", **data, "image": image, "image_ready": pt.image_ready()}

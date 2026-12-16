@@ -1003,3 +1003,9 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .love-year-teaser .btn { width: 100%; margin-top: 8px; }
 .pro-charts { margin: 16px 0; }
 .pro-charts > summary { cursor: pointer; font-weight: 700; color: var(--gold); padding: 8px 0; }
+.portrait-card { text-align: center; }
+.portrait-img { width: 100%; max-width: 480px; border-radius: 18px; display: block; margin: 8px auto 12px; }
+.portrait-title { color: var(--gold); margin: 8px 0 4px; }
+.portrait-traits .tag { display: inline-block; margin: 2px 6px; color: var(--gold); }
+.portrait-card .text { text-align: left; }
+.portrait-want select { margin-left: 4px; }

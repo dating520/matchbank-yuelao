@@ -1422,6 +1422,7 @@ const PRODUCT_INFO = {
   deep_synastry: { icon: '💞', need: '需要填「上方第一個人」＋「合盤」分頁裡的第二個人' },
   love_year: { icon: '🗓️', need: '用上方的出生資料；有出生時間會多一份紫微' },
   unlimited_chat: { icon: '💬', need: '開通後到「問月老」分頁直接問，不再受每天次數限制' },
+  portrait: { icon: '🎨', need: '用上方的出生資料；有出生時間會多看紫微夫妻宮。不用上傳照片' },
   bundle: { icon: '🎁', need: '一次開通三樣：報告在上方各自按「產生報告」，追問到「問月老」分頁' },
 };
 function entTokens() { try { const a = JSON.parse(localStorage.getItem(ENT_KEY) || '[]'); return Array.isArray(a) ? a.filter((t) => typeof t === 'string') : []; } catch (e) { return []; } }
@@ -1447,7 +1448,7 @@ function renderPremium() {
   if (!list) return;
   if (!premium.products.length) { append(list, el('p', { class: 'empty', text: '加值報告暫時無法載入，請稍後再試。' })); return; }
   if (premium.sandbox) append(list, el('p', { class: 'notice error', text: '⚠️ 測試模式：目前連的是 PAYUNi 測試環境，不會真的扣款。' }));
-  if (premium.promo && premium.promo_end) append(list, el('p', { class: 'promo-banner', text: `🎉 月老合盤上線優惠：單項報告 NT$199、三合一 NT$499，優惠到 ${fmtDate(premium.promo_end - 1)}` }));
+  if (premium.promo && premium.promo_end) append(list, el('p', { class: 'promo-banner', text: `🎉 月老合盤上線優惠：單項報告 NT$199、畫像卡 NT$99、三合一 NT$499，優惠到 ${fmtDate(premium.promo_end - 1)}` }));
   for (const p of premium.products) {
     const owned = p.includes ? (p.includes.every((i) => entValid(i)) ? entValid(p.includes[0]) : null) : entValid(p.id);
     const info = PRODUCT_INFO[p.id] || {};
@@ -1457,6 +1458,8 @@ function renderPremium() {
           ? el('span', { class: 'hint', text: '三樣都已開通，請在上方各自使用' })
           : p.id === 'unlimited_chat'
           ? el('button', { class: 'btn primary', type: 'button', text: '去問月老', onclick: () => switchTab('chat') })
+          : p.id === 'portrait'
+          ? [portraitWantSelect(), el('button', { class: 'btn primary', type: 'button', text: '畫出我的另一半', onclick: (ev) => runPremium('portrait', ev.currentTarget) })]
           : el('button', { class: 'btn primary', type: 'button', text: '產生報告', onclick: (ev) => runPremium(p.id, ev.currentTarget) })]
       : [el('button', { class: 'btn primary', type: 'button', text: `購買 NT$${p.amount}`, disabled: !premium.ready, title: premium.ready ? null : '線上付款設定中', onclick: (ev) => buyPremium(p.id, ev.currentTarget) })];
     append(list, el('div', { class: `card product${owned ? ' is-owned' : ''}` },
@@ -1517,6 +1520,7 @@ async function runPremium(product, btn) {
   try {
     if (product === 'deep_synastry') body = { a: synA(), b: synB() };
     else body = { birth: readBirth($('#birth-form')) };
+    if (product === 'portrait') { const w = $('#portrait-want'); if (w && w.value) body.want = w.value; }
   } catch (e) {
     notice(product === 'deep_synastry' ? '請先填好兩個人的出生日期（第一個人在上方、第二個人在「合盤」分頁）。' : '請先在上方填好出生資料。', 'error');
     $('#birth-panel').open = true; return;
@@ -1527,6 +1531,11 @@ async function runPremium(product, btn) {
     const r = await request(`/api/premium/${product}`, { method: 'POST', body });
     clear(area);
     const nameA = body.a ? displayName(body.a, '你') : displayName(body.birth, '你');
+    if (product === 'portrait') {
+      append(area, renderPortrait(r, nameA));
+      area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     if (product === 'love_year') {
       append(area, el('h2', { class: 'premium-title', text: `${nameA}的 ${r.year} 感情流年報告` }),
         renderPremiumReading(r.bazi, '八字看 2027'), renderPremiumReading(r.ziwei, '紫微看 2027'));
@@ -1546,6 +1555,57 @@ async function runPremium(product, btn) {
   } finally { setBusy(btn, false); }
 }
 
+/** 畫像卡：想看的另一半是女生還是男生（預設看上方性別的相反） */
+function portraitWantSelect() {
+  const g = (new FormData($('#birth-form'))).get('gender');
+  return el('label', { class: 'hint portrait-want' }, '想看的另一半：',
+    el('select', { id: 'portrait-want' },
+      el('option', { value: 'female', text: '女生', selected: g !== 'female' }),
+      el('option', { value: 'male', text: '男生', selected: g === 'female' })));
+}
+
+function renderPortrait(r, name) {
+  const src = r.image ? `data:${r.image.mime};base64,${r.image.data}` : null;
+  const who = r.want === 'male' ? '他' : '她';
+  return el('div', { class: 'card portrait-card' },
+    el('h2', { class: 'premium-title', text: `${name}的命定另一半` }),
+    src ? el('img', { class: 'portrait-img', src, alt: r.title || '命定另一半畫像' })
+      : el('p', { class: 'hint', text: r.image_ready ? '畫像這次沒有畫成功，按下方「重畫一次」再試試。' : '畫像功能準備中，先看月老的文字描述。' }),
+    el('h3', { class: 'portrait-title', text: r.title || '' }),
+    el('p', { class: 'portrait-traits' }, (r.traits || []).map((t) => el('span', { class: 'tag', text: `#${t}` }))),
+    el('p', { class: 'text', style: 'white-space: pre-wrap', text: r.description || '' }),
+    r.where && el('p', { class: 'text' }, el('b', { text: `在哪裡比較容易遇到${who}：` }), r.where),
+    el('p', { class: 'disclaimer', text: '畫像為 AI 依命盤特質創作的虛構插畫，不是真實人物。命理僅供參考。' }),
+    el('div', { class: 'product-actions no-print' },
+      src && el('button', { class: 'btn primary', type: 'button', text: '下載畫像卡', onclick: () => downloadPortraitCard(r, src, name) }),
+      el('button', { class: 'btn', type: 'button', text: '重畫一次', onclick: (ev) => runPremium('portrait', ev.currentTarget) })));
+}
+
+/** 把畫像＋稱號＋關鍵字＋網址畫成一張直式卡片下載（分享出去就是月老合盤的廣告） */
+function downloadPortraitCard(r, src, name) {
+  const img = new Image();
+  img.onload = () => {
+    const W = 1080, H = 1620, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1b1530'); bg.addColorStop(1, '#3a1f2e');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const iw = 920, ih = Math.round(iw * img.height / img.width), ix = 80, iy = 150;
+    const h = Math.min(ih, 1060);
+    g.save(); g.beginPath(); g.roundRect ? g.roundRect(ix, iy, iw, h, 36) : g.rect(ix, iy, iw, h); g.clip();
+    g.drawImage(img, 0, 0, img.width, Math.round(img.width * h / iw), ix, iy, iw, h); g.restore();
+    g.fillStyle = '#e8c77a'; g.textAlign = 'center';
+    g.font = 'bold 54px "Noto Serif TC", serif'; g.fillText(`${name}的命定另一半`, W / 2, 100);
+    g.font = 'bold 60px "Noto Serif TC", serif'; g.fillText(r.title || '', W / 2, iy + h + 100, W - 80);
+    g.fillStyle = '#f3e9dc'; g.font = '40px "Noto Sans TC", sans-serif';
+    g.fillText((r.traits || []).map((t) => `#${t}`).join('　'), W / 2, iy + h + 170, W - 80);
+    g.fillStyle = '#e8c77a'; g.font = '34px "Noto Sans TC", sans-serif';
+    g.fillText('月老合盤｜免費測你們合不合', W / 2, H - 90);
+    g.fillStyle = '#c9bfd6'; g.font = '30px sans-serif'; g.fillText(location.host, W / 2, H - 45);
+    const a = document.createElement('a'); a.download = '命定另一半畫像卡.png'; a.href = cv.toDataURL('image/png'); a.click();
+  };
+  img.src = src;
+}
+
 function initPremium() {
   const form = $('#restore-form');
   if (form) form.addEventListener('submit', restorePremium);
@@ -1553,7 +1613,7 @@ function initPremium() {
   if (qs.get('paid') || location.hash === '#premium') {
     switchTab('premium');
     if (qs.get('paid')) {
-      notice('付款成功，已開通！' + (qs.get('paid') === 'unlimited_chat' ? '到「問月老」分頁就能一直問。' : qs.get('paid') === 'bundle' ? '三樣都開通了：報告按「產生報告」，追問到「問月老」分頁。' : '按「產生報告」就能看。'), 'ok');
+      notice('付款成功，已開通！' + (qs.get('paid') === 'portrait' ? '按「畫出我的另一半」就能看畫像。' : qs.get('paid') === 'unlimited_chat' ? '到「問月老」分頁就能一直問。' : qs.get('paid') === 'bundle' ? '三樣都開通了：報告按「產生報告」，追問到「問月老」分頁。' : '按「產生報告」就能看。'), 'ok');
       history.replaceState(history.state, '', location.pathname + '#premium');
     }
   }
