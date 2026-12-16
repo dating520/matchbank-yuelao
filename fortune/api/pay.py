@@ -377,6 +377,15 @@ def portrait(req: PortraitReq, request: Request):
                         model=os.environ.get("GOOGLE_IMAGE_MODEL") or pt.IMAGE_MODEL_DEFAULT)
     data.pop("image_prompt", None)
     out = {"product": "portrait", **data, "image": image, "image_ready": pt.image_ready()}
+    try:   # 整張分享卡在伺服器畫好（手機瀏覽器自己拼圖常失敗）
+        import base64 as _b64
+        from fortune.portrait_card import compose
+        host = (os.environ.get("PUBLIC_BASE_URL") or str(request.base_url)).split("//")[-1].strip("/")
+        name = (req.birth.name or "").strip() or "你"
+        out["card"] = {"mime": "image/jpeg",
+                       "data": _b64.b64encode(compose(out, image["data"] if image else None, name, host)).decode()}
+    except Exception as e:  # noqa: BLE001
+        log.warning("portrait card compose failed: %s", e)
     if image or not pt.image_ready():      # 畫圖失敗（Google 出錯）不扣次數，讓客人再按一次
         used = _portrait_use(trade)
         _PORTRAIT_LAST[trade] = out

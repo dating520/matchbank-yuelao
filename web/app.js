@@ -1591,14 +1591,15 @@ function renderPortrait(r, name) {
   const src = r.image ? `data:${r.image.mime};base64,${r.image.data}` : null;
   const who = r.want === 'male' ? '他' : '她';
   // 先把分享卡畫好：手機（尤其 iPhone、LINE 內建瀏覽器）要在按下按鈕的當下就拿得到圖，才能分享／儲存
-  const card = src ? buildPortraitCard(r, src, name) : null;
+  // 優先用伺服器畫好的整張卡（含文字）；沒有才用手機自己拼
+  const card = r.card ? cardFromServer(r.card) : (src ? buildPortraitCard(r, src, name) : null);
   const preview = el('div', { class: 'portrait-card-preview' });
   const rawImg = src ? el('img', { class: 'portrait-img', src, alt: r.title || '命定另一半畫像' }) : null;
   if (card) card.ready.then((c) => {
     if (!c.url) return;
     if (rawImg) rawImg.remove();   // 卡片做好就只顯示卡片，免得畫像出現兩次
     clear(preview).append(el('p', { class: 'hint', text: '👇 這就是你的畫像卡（手機可長按圖片存到相簿）' }), el('img', { class: 'portrait-card-img', src: c.url, alt: '命定另一半畫像卡' }));
-    savePortraitLocal(c.blob, r);
+    if (c.blob) savePortraitLocal(c.blob, r); else { try { localStorage.setItem('matchbank.portrait', JSON.stringify({ card: c.url, title: r.title || '', at: Date.now() })); } catch (e) { /* 忽略 */ } }
   });
   return el('div', { class: 'card portrait-card' },
     preview,
@@ -1614,6 +1615,19 @@ function renderPortrait(r, name) {
       r.draws_left > 0
         ? el('button', { class: 'btn', type: 'button', text: `重畫一次（還可以重畫 ${r.draws_left} 次）`, onclick: (ev) => runPremium('portrait', ev.currentTarget) })
         : el('span', { class: 'hint', text: r.image ? '已經重畫過了，記得把喜歡的畫像存下來喔。' : '' })));
+}
+
+function cardFromServer(c) {
+  const url = `data:${c.mime};base64,${c.data}`;
+  const card = { url, blob: null, file: null };
+  try {
+    const bin = atob(c.data); const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    card.blob = new Blob([arr], { type: c.mime });
+    try { card.file = new File([card.blob], 'yuelao-portrait.jpg', { type: c.mime }); } catch (e) { card.file = null; }
+  } catch (e) { /* 只剩 url 也能長按存 */ }
+  card.ready = Promise.resolve(card);
+  return card;
 }
 
 /** 畫出直式分享卡（畫像＋稱號＋關鍵字＋網址）。回傳 { ready: Promise, blob, url, file } */
@@ -1714,7 +1728,7 @@ function savedPortraitBlock() {
 /** 儲存／分享：手機能分享檔案就叫出分享選單（可「儲存影像」到相簿）；
  *  不行（LINE 內建瀏覽器等）就開一張大圖，請客人長按存圖；電腦直接下載。 */
 async function savePortraitCard(card) {
-  if (!card.blob) { notice('畫像卡還在準備，請一秒後再按一次。'); await card.ready; return; }
+  if (!card.blob && !card.url) { notice('畫像卡還在準備，請一秒後再按一次。'); await card.ready; return; }
   const mobile = /iPhone|iPad|iPod|Android|Line\//i.test(navigator.userAgent);
   if (mobile && card.file && navigator.canShare && navigator.canShare({ files: [card.file] })) {
     // 只傳檔案、不帶標題文字：LINE 等 App 收到「檔案＋文字」時常只取文字，對方就看到空白
