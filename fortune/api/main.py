@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Iterator
 from typing import Any
 
@@ -334,18 +335,24 @@ def api_synastry(req: SynastryRequest, request: Request):
 
 @app.post("/api/chat")
 def api_chat(req: ChatRequest, request: Request):
-    if _entitled(request, "unlimited_chat"):        # 已購買「30 天無限追問」：不算每人每日次數，只守全站預算
+    paid = _entitled(request, "unlimited_chat")
+    if paid:        # 已購買「30 天無限追問」：不算每人每日次數，只守全站預算
         try:
             limits.check_budget()
         except limits.LimitExceeded as e:
             return _err(429, "rate_limited", e.reason)
     elif (r := _count(request)):
         return r
+    from fortune.reading.providers import THINKING_OVERRIDE
+    tok = THINKING_OVERRIDE.set((os.environ.get("PREMIUM_THINKING") or "default").strip().lower()) if paid else None   # 付費追問保留模型思考
     try:
         with _LLMCtx(req.llm):
             out = do_chat(req.session_id, req.message, req.birth, school=_school(req) if (req.school or req.overrides) else None)
     except KeyError as e:
         return _err(404, "session_not_found", str(e))
+    finally:
+        if tok is not None:
+            THINKING_OVERRIDE.reset(tok)
     if out.get("action") == "refuse":
         return JSONResponse(status_code=400, content={"error": "refused", "message": f"此類問題（{out.get('topic', '越界')}）不在服務範圍", **out})
     if out.get("usage") and out.get("backend"):
