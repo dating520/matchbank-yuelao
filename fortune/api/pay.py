@@ -149,7 +149,7 @@ async def pay_return(request: Request):
     name = ent.PRODUCTS[product]["name"]
     script = ("try{var k='matchbank.ent',a=JSON.parse(localStorage.getItem(k)||'[]');a.push.apply(a," + json.dumps(tokens)
               + ");localStorage.setItem(k,JSON.stringify(a.slice(-10)));localStorage.setItem('matchbank.lastTrade'," + json.dumps(info)
-              + ");}catch(e){}setTimeout(function(){location.href='/?paid=" + product + "#premium'},1500);")
+              + ");}catch(e){}setTimeout(function(){location.href='/?paid=" + product + "&t='+Date.now()+'#premium'},1500);")
     return HTMLResponse(_RETURN_PAGE.format(title="付款成功，謝謝你！", body=f"已開通「{html.escape(name)}」。<br>訂單編號 <code>{html.escape(info)}</code>（換手機時可用它恢復）。<br>正在帶你回去…", script=script))
 
 
@@ -165,7 +165,7 @@ def test_pass(code: str = "", p: str = "portrait"):
     trade = "TEST" + _s.token_hex(4).upper()
     tokens = [ent.issue(g, trade) for g in ent.grants(p)]
     script = ("try{var k='matchbank.ent',a=JSON.parse(localStorage.getItem(k)||'[]');a.push.apply(a," + json.dumps(tokens)
-              + ");localStorage.setItem(k,JSON.stringify(a.slice(-10)));}catch(e){}setTimeout(function(){location.href='/#portrait'},1200);")
+              + ");localStorage.setItem(k,JSON.stringify(a.slice(-10)));}catch(e){}setTimeout(function(){location.href='/?t='+Date.now()+'#portrait'},1200);")
     log.info("test pass issued %s for %s", trade, p)
     return HTMLResponse(_RETURN_PAGE.format(title="測試用：已免費開通", body=f"已開通「{html.escape(ent.PRODUCTS[p]['name'])}」（測試，不收費）。正在帶你過去…", script=script))
 
