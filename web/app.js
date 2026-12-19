@@ -1474,7 +1474,22 @@ function renderPremium() {
 }
 
 async function buyPremium(product, btn) {
-  if (!$('#premium-agree').checked) { notice('請先勾選同意下方的購買說明。', 'error'); $('#premium-agree').focus(); return; }
+  if (!$('#premium-agree').checked) {
+    // 沒勾同意：直接跳出確認視窗，按一下就同意並前往付款（原本只把畫面捲到勾選框，客人常以為按鈕壞了）
+    openDialog(
+      el('h3', { text: '付款前請確認' }),
+      el('ul', { class: 'agree-sum' },
+        el('li', { text: '收款單位：昱哲學力有限公司，付款頁會顯示統一金流「練愛線上活動中心」。' }),
+        el('li', { text: '線上數位內容，付款後立即開通，不適用 7 天鑑賞期。' }),
+        el('li', { text: '30 天內可重複使用；付了款卻無法產生報告，會處理或全額退款。' })),
+      el('div', { class: 'agree-actions' },
+        el('button', { class: 'btn primary', type: 'button', text: '同意並前往付款', onclick: () => {
+          $('#premium-agree').checked = true;
+          const dlg = $('#card-dialog'); if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
+          buyPremium(product, btn);
+        } })));
+    return;
+  }
   setBusy(btn, true, '前往付款…');
   try {
     const r = await request('/api/pay/create', { method: 'POST', body: { product, agree: true } });
