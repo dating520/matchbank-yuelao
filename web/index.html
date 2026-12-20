@@ -58,7 +58,8 @@
           { "@type": "Offer", "name": "深度合盤報告", "price": "399", "priceCurrency": "TWD" },
           { "@type": "Offer", "name": "2027 感情流年報告", "price": "299", "priceCurrency": "TWD" },
           { "@type": "Offer", "name": "30 天無限追問月老", "price": "299", "priceCurrency": "TWD" },
-          { "@type": "Offer", "name": "三合一超值組", "price": "699", "priceCurrency": "TWD" }
+          { "@type": "Offer", "name": "命定另一半畫像卡", "price": "199", "priceCurrency": "TWD" },
+          { "@type": "Offer", "name": "四合一超值組", "price": "699", "priceCurrency": "TWD" }
         ]
       },
       {
@@ -68,7 +69,7 @@
           { "@type": "Question", "name": "月老合盤是什麼？",
             "acceptedAnswer": { "@type": "Answer", "text": "月老合盤是相親銀行提供的免費線上工具。輸入兩個人的出生日期，系統會用八字和紫微斗數各自排盤，再由 AI 月老比較兩張命盤，說明兩人的個性哪裡互補、哪裡容易摩擦，以及相處時要注意什麼。" } },
           { "@type": "Question", "name": "月老合盤要付費嗎？",
-            "acceptedAnswer": { "@type": "Answer", "text": "排盤完全免費，不用留資料。想看 AI 月老解讀、兩人合盤或和月老對話，只要先填一次基本資料就能免費使用。想看得更細，可以加購深度合盤報告（NT$399）、2027 感情流年報告（NT$299）或 30 天無限追問月老（NT$299），三樣一起買的三合一組合 NT$699；2026/12/31 前上線優惠，單項 NT$199、三合一 NT$499。" } },
+            "acceptedAnswer": { "@type": "Answer", "text": "排盤完全免費，不用留資料。想看 AI 月老解讀、兩人合盤或和月老對話，只要先填一次基本資料就能免費使用。想看得更細，可以加購深度合盤報告（NT$399）、2027 感情流年報告（NT$299）或 30 天無限追問月老（NT$299），再加命定另一半畫像卡（NT$199），四樣一起買的四合一組合 NT$699；2026/12/31 前年終下殺，全部下殺每項 NT$99、四合一 NT$299。" } },
             { "@type": "Question", "name": "不知道出生時間可以合盤嗎？",
             "acceptedAnswer": { "@type": "Answer", "text": "可以。出生時間留空也能排盤和合盤，只是和時辰有關的部分（例如八字的時柱、紫微斗數的命宮位置）會比較粗略，解讀會以年、月、日為主。" } },
           { "@type": "Question", "name": "八字合盤和紫微合盤有什麼不同？",
@@ -85,7 +86,7 @@
   }
   </script>
   <meta name="color-scheme" content="dark light">
-  <link rel="stylesheet" href="style.css?v=20261220a">
+  <link rel="stylesheet" href="style.css?v=20261220b">
   <style>
     .brand-tagline { margin: 4px 0 0; color: var(--ink-soft); font-size: 0.92rem; }
     .guide { margin-top: 40px; line-height: 1.85; }
@@ -321,8 +322,9 @@
     <section class="tab-panel" id="tab-premium" role="tabpanel">
       <div class="no-print">
         <p class="premium-intro">免費解讀看的是大方向；想看得更細，可以加購月老的深度報告，付款後馬上開通。</p>
+        <label class="agree agree-box" for="premium-agree"><input type="checkbox" id="premium-agree"><span><b>購買前請先勾選：</b>我已閱讀並同意<a href="#premium-terms">下方購買說明</a>，了解數位內容付款後立即提供、不適用 7 天鑑賞期。</span></label>
         <div id="premium-products" class="premium-products"><p class="empty">載入中…</p></div>
-        <div class="card premium-terms">
+        <div class="card premium-terms" id="premium-terms">
           <h3>購買說明</h3>
           <ul>
             <li>收款單位：<b>昱哲學力有限公司</b>（透過 PAYUNi 統一金流「練愛線上活動中心」收款，可用信用卡、Apple Pay、Google Pay、ATM 轉帳）。本站不會經手或保存你的卡號。</li>
@@ -331,7 +333,6 @@
             <li>發票由公司依訂單開立；需要統一編號，請把訂單編號與統編寄到 dating1314520@gmail.com。</li>
             <li>報告是命理參考，不作為交往或婚姻決定的依據。</li>
           </ul>
-          <label class="agree"><input type="checkbox" id="premium-agree"> 我已閱讀並同意以上購買說明，了解數位內容付款後立即提供、不適用 7 天鑑賞期。</label>
         </div>
         <form id="restore-form" class="inline-form restore-form">
           <input id="restore-input" placeholder="恢復購買：輸入訂單編號（YL 開頭）" autocomplete="off" maxlength="20">
@@ -370,7 +371,7 @@
     <h2 id="faq">常見問題</h2>
     <div class="faq">
       <details><summary>月老合盤是什麼？</summary><p>月老合盤是相親銀行提供的免費線上工具。輸入兩個人的出生日期，系統會用八字和紫微斗數各自排盤，再由 AI 月老比較兩張命盤，說明兩人的個性哪裡互補、哪裡容易摩擦，以及相處時要注意什麼。</p></details>
-      <details><summary>月老合盤要付費嗎？</summary><p>排盤完全免費，不用留資料。想看 AI 月老解讀、兩人合盤或和月老對話，只要先填一次基本資料就能免費使用。想看得更細，可以加購深度合盤報告（NT$399）、2027 感情流年報告（NT$299）或 30 天無限追問月老（NT$299），三樣一起買的三合一組合 NT$699；2026/12/31 前上線優惠，單項 NT$199、三合一 NT$499。</p></details>
+      <details><summary>月老合盤要付費嗎？</summary><p>排盤完全免費，不用留資料。想看 AI 月老解讀、兩人合盤或和月老對話，只要先填一次基本資料就能免費使用。想看得更細，可以加購深度合盤報告（NT$399）、2027 感情流年報告（NT$299）或 30 天無限追問月老（NT$299），再加命定另一半畫像卡（NT$199），四樣一起買的四合一組合 NT$699；2026/12/31 前年終下殺，全部下殺每項 NT$99、四合一 NT$299。</p></details>
       <details><summary>不知道出生時間可以合盤嗎？</summary><p>可以。出生時間留空也能排盤和合盤，只是和時辰有關的部分（例如八字的時柱、紫微斗數的命宮位置）會比較粗略，解讀會以年、月、日為主。</p></details>
       <details><summary>八字合盤和紫微合盤有什麼不同？</summary><p>八字合盤看兩人五行強弱、日主與十神的互動，適合看個性和能量是否互補；紫微斗數合盤看夫妻宮、福德宮等宮位與主星，適合看感情觀和相處模式。月老合盤兩種都會排，可以互相對照。</p></details>
       <details><summary>合盤結果準嗎？可以決定要不要在一起嗎？</summary><p>月老合盤依照可查核的排盤規則計算，解讀會列出依據，但結果只是參考和自我探索，不作為交往或婚姻決定的依據。兩個人合不合，最終還是要實際相處、好好溝通。</p></details>
@@ -401,8 +402,8 @@
       document.write('<script src="mock-data.js"><\/script>');
     }
   </script>
-  <script src="render.js?v=20261220a"></script>
-  <script src="app.js?v=20261220a"></script>
+  <script src="render.js?v=20261220b"></script>
+  <script src="app.js?v=20261220b"></script>
   <script async src="https://tally.so/widgets/embed.js"></script>
 </body>
 </html>

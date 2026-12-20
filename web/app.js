@@ -1424,7 +1424,7 @@ const PRODUCT_INFO = {
   love_year: { icon: '🗓️', need: '用上方的出生資料；有出生時間會多一份紫微' },
   unlimited_chat: { icon: '💬', need: '開通後到「問月老」分頁直接問，不再受每天次數限制' },
   portrait: { icon: '🎨', need: '用上方的出生資料；有出生時間會多看紫微夫妻宮。不用上傳照片' },
-  bundle: { icon: '🎁', need: '一次開通三樣：報告在上方各自按「產生報告」，追問到「問月老」分頁' },
+  bundle: { icon: '🎁', need: '一次開通四樣：報告在上方各自按「產生報告」，追問到「問月老」分頁，畫像按「畫出我的另一半」' },
 };
 function entTokens() { try { const a = JSON.parse(localStorage.getItem(ENT_KEY) || '[]'); return Array.isArray(a) ? a.filter((t) => typeof t === 'string') : []; } catch (e) { return []; } }
 function entSave(token) { try { const a = entTokens().filter((t) => t !== token); a.push(token); localStorage.setItem(ENT_KEY, JSON.stringify(a.slice(-10))); } catch (e) {} }
@@ -1449,7 +1449,7 @@ function renderPremium() {
   if (!list) return;
   if (!premium.products.length) { append(list, el('p', { class: 'empty', text: '加值報告暫時無法載入，請稍後再試。' })); return; }
   if (premium.sandbox) append(list, el('p', { class: 'notice error', text: '⚠️ 測試模式：目前連的是 PAYUNi 測試環境，不會真的扣款。' }));
-  if (premium.promo && premium.promo_end) append(list, el('p', { class: 'promo-banner', text: `🎉 月老合盤上線優惠：單項報告 NT$199、畫像卡 NT$99、三合一 NT$499，優惠到 ${fmtDate(premium.promo_end - 1)}` }));
+  if (premium.promo && premium.promo_end) append(list, el('p', { class: 'promo-banner', text: `🎉 月老合盤年終下殺：全部每項 NT$99，四合一只要 NT$299，優惠到 ${fmtDate(premium.promo_end - 1)}` }));
   if (entValid('portrait') && !$('#premium-report').childElementCount) { const b = savedPortraitBlock(); if (b) $('#premium-report').append(b); }
   const order = (p) => (p.id === 'portrait' ? 0 : 1);
   for (const p of [...premium.products].sort((a, b) => order(a) - order(b))) {
@@ -1458,7 +1458,7 @@ function renderPremium() {
     const actions = owned
       ? [el('span', { class: 'owned', text: `✅ 已開通，可用到 ${fmtDate(owned.exp)}` }),
         p.id === 'bundle'
-          ? el('span', { class: 'hint', text: '三樣都已開通，請在上方各自使用' })
+          ? el('span', { class: 'hint', text: '四樣都已開通，請在上方各自使用' })
           : p.id === 'unlimited_chat'
           ? el('button', { class: 'btn primary', type: 'button', text: '去問月老', onclick: () => switchTab('chat') })
           : p.id === 'portrait'
@@ -1790,7 +1790,7 @@ function initPremium() {
   if (qs.get('paid') || location.hash === '#premium') {
     switchTab('premium');
     if (qs.get('paid')) {
-      notice('付款成功，已開通！' + (qs.get('paid') === 'portrait' ? '按「畫出我的另一半」就能看畫像。' : qs.get('paid') === 'unlimited_chat' ? '到「問月老」分頁就能一直問。' : qs.get('paid') === 'bundle' ? '三樣都開通了：報告按「產生報告」，追問到「問月老」分頁。' : '按「產生報告」就能看。'), 'ok');
+      notice('付款成功，已開通！' + (qs.get('paid') === 'portrait' ? '按「畫出我的另一半」就能看畫像。' : qs.get('paid') === 'unlimited_chat' ? '到「問月老」分頁就能一直問。' : qs.get('paid') === 'bundle' ? '四樣都開通了：報告按「產生報告」，追問到「問月老」分頁，畫像按「畫出我的另一半」。' : '按「產生報告」就能看。'), 'ok');
       history.replaceState(history.state, '', location.pathname + '#premium');
     }
   }
@@ -1860,7 +1860,7 @@ function loveYearTeaser() {
   return el('div', { class: 'card love-year-teaser' },
     el('h3', { text: '💘 想知道 2027 年感情會發生什麼？' }),
     el('p', { class: 'text', text: '上面是你的大方向。「2027 感情流年報告」會一個月一個月告訴你：哪幾個月桃花比較旺、什麼時候適合主動認識人或更進一步、要小心哪些狀況。' }),
-    el('button', { class: 'btn primary', type: 'button', text: promo ? '看 2027 感情流年（上線優惠 NT$199）' : '看 2027 感情流年（NT$299）', onclick: () => switchTab('premium') }));
+    el('button', { class: 'btn primary', type: 'button', text: promo ? '看 2027 感情流年（限時下殺 NT$99）' : '看 2027 感情流年（NT$299）', onclick: () => switchTab('premium') }));
 }
 
 function openLeadForm(action) {

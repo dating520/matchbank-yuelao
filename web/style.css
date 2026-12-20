@@ -1029,3 +1029,12 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 .card-dialog .agree-sum { margin: 0 0 12px; padding-left: 1.2em; line-height: 1.6; }
 .card-dialog .agree-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .card-dialog .agree-actions .btn { flex: 1 1 auto; }
+
+/* 購買同意框：放在商品上方、加框加色，勾了變綠色 */
+.agree-box { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; padding: 14px 16px; border: 2px solid var(--gold); border-radius: var(--radius); background: var(--gold-soft); color: var(--ink); font-size: 1rem; line-height: 1.6; cursor: pointer; animation: agree-pulse 2s ease-in-out 3; }
+.agree-box b { color: var(--gold); }
+.agree-box a { color: var(--gold); text-decoration: underline; }
+.agree-box input { flex: none; width: 24px; height: 24px; margin-top: 2px; accent-color: var(--jade); cursor: pointer; }
+.agree-box:has(input:checked) { border-color: var(--jade); background: var(--jade-soft); animation: none; }
+.agree-box:has(input:checked) b { color: var(--jade); }
+@keyframes agree-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(217, 184, 90, 0); } 50% { box-shadow: 0 0 0 6px rgba(217, 184, 90, 0.35); } }

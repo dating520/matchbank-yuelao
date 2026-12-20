@@ -15,20 +15,20 @@ import os
 import secrets
 import time
 
-# 價格：上線優惠到 2026/12/31 23:59（台灣時間），2027/1/1 00:00 起自動恢復原價（list）。
+# 價格：年終下殺到 2026/12/31 23:59（台灣時間）：每項 99、四合一 299；2027/1/1 00:00 起自動恢復原價（list）。
 PROMO_END = 1798732800   # 2027-01-01 00:00 +08:00
 PRODUCTS: dict[str, dict] = {
-    "deep_synastry": {"name": "深度合盤報告", "list": 399, "promo": 199, "days": 30,
+    "deep_synastry": {"name": "深度合盤報告", "list": 399, "promo": 99, "days": 30,
                       "desc": "兩人各一份月老感情解讀＋合盤解讀，整理成一頁可列印、存 PDF 的報告（30 天內可重看）"},
-    "love_year": {"name": "2027 感情流年報告", "list": 299, "promo": 199, "days": 30,
+    "love_year": {"name": "2027 感情流年報告", "list": 299, "promo": 99, "days": 30,
                   "desc": "八字＋紫微兩套盤，專看 2027 年的感情走勢，可列印、存 PDF（30 天內可重看）"},
-    "unlimited_chat": {"name": "30 天無限追問月老", "list": 299, "promo": 199, "days": 30,
+    "unlimited_chat": {"name": "30 天無限追問月老", "list": 299, "promo": 99, "days": 30,
                        "desc": "30 天內追問月老不限次數，不受每日 10 次限制"},
     "portrait": {"name": "命定另一半畫像卡", "list": 199, "promo": 99, "days": 30,
                  "desc": "月老從你的八字配偶星、紫微夫妻宮，推出最適合你的另一半是什麼樣的人，畫成一張插畫畫像卡，可存到手機分享（可重畫一次）"},
-    "bundle": {"name": "三合一超值組", "list": 699, "promo": 499, "days": 30,
-               "includes": ["deep_synastry", "love_year", "unlimited_chat"],
-               "desc": "深度合盤報告＋2027 感情流年報告＋30 天無限追問月老，一次開通三樣（30 天內可用）"},
+    "bundle": {"name": "四合一超值組", "list": 699, "promo": 299, "days": 30,
+               "includes": ["deep_synastry", "love_year", "unlimited_chat", "portrait"],
+               "desc": "深度合盤報告＋2027 感情流年報告＋30 天無限追問月老＋命定另一半畫像卡，一次開通四樣（30 天內可用）"},
 }
 CODE = {"deep_synastry": "DS", "love_year": "LY", "unlimited_chat": "UC", "portrait": "PT", "bundle": "BD"}
 FROM_CODE = {v: k for k, v in CODE.items()}
@@ -44,14 +44,18 @@ def price(product: str, now: float | None = None) -> int:
     return p["promo"] if promo_active(now) else p["list"]
 
 
+# 改價前的上線優惠價：改價當下還在付款頁的訂單，付完回來也要能開通
+PREV_PROMO = {"deep_synastry": 199, "love_year": 199, "unlimited_chat": 199, "bundle": 499}
+
+
 def valid_amounts(product: str) -> set[int]:
-    """付款回來時接受的金額：優惠價或原價（跨過 12/31 午夜才付完的訂單也算數）。"""
+    """付款回來時接受的金額：優惠價或原價（跨過 12/31 午夜才付完的訂單也算數），以及改價前的優惠價。"""
     p = PRODUCTS[product]
-    return {p["promo"], p["list"]}
+    return {p["promo"], p["list"]} | ({PREV_PROMO[product]} if product in PREV_PROMO else set())
 
 
 def grants(product: str) -> list[str]:
-    """買這個商品要開通哪些項目（三合一＝三樣）。"""
+    """買這個商品要開通哪些項目（四合一＝四樣）。"""
     return list(PRODUCTS[product].get("includes") or [product])
 
 
