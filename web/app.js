@@ -1473,21 +1473,21 @@ function renderPremium() {
   }
 }
 
-async function buyPremium(product, btn) {
-  if (!$('#premium-agree').checked) {
-    // 沒勾同意：直接跳出確認視窗，按一下就同意並前往付款（原本只把畫面捲到勾選框，客人常以為按鈕壞了）
+async function buyPremium(product, btn, agreed) {
+  if (!agreed) {
+    // 一按購買就跳出同意視窗，按「同意並前往付款」直接導到 PAYUNi 付款頁
+    const p = (premium.products || []).find((x) => x.id === product) || {};
+    const close = () => { const dlg = $('#card-dialog'); if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
     openDialog(
       el('h3', { text: '付款前請確認' }),
+      p.name && el('p', { class: 'agree-item' }, el('b', { text: p.name }), `　NT$${p.amount}`),
       el('ul', { class: 'agree-sum' },
         el('li', { text: '收款單位：昱哲學力有限公司，付款頁會顯示統一金流「練愛線上活動中心」。' }),
         el('li', { text: '線上數位內容，付款後立即開通，不適用 7 天鑑賞期。' }),
         el('li', { text: '30 天內可重複使用；付了款卻無法產生報告，會處理或全額退款。' })),
+      el('p', { class: 'hint', text: '按下「同意並前往付款」，即表示你已閱讀並同意購買說明。' }),
       el('div', { class: 'agree-actions' },
-        el('button', { class: 'btn primary', type: 'button', text: '同意並前往付款', onclick: () => {
-          $('#premium-agree').checked = true;
-          const dlg = $('#card-dialog'); if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
-          buyPremium(product, btn);
-        } })));
+        el('button', { class: 'btn primary', type: 'button', text: '同意並前往付款', onclick: () => { close(); buyPremium(product, btn, true); } })));
     return;
   }
   setBusy(btn, true, '前往付款…');
