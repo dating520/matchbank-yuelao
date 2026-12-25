@@ -24,9 +24,13 @@ def ticket(i, n="a"):
     return lot._sign({"l": i, "n": n, "exp": int(time.time()) + 99})
 
 
-def body(t, phone="0912345678", **k):
-    return {"ticket": t, "name": "測試", "phone": phone, "gender": "女", "birth_year": 1992, "area": "高雄、屏東",
-            "contact_time": "週末", "agree": True, **k}
+ANS = {f["k"]: (f["o"][:1] if f["t"] == "many" else f["o"][0] if "o" in f else
+                {"text": "測試", "long": "聊得來", "email": "a@b.tw", "year": "1992", "num": "60" if f["k"] == "體重" else "165", "phone": "0912345678"}[f["t"]])
+       for f in lot.FIELDS}
+
+
+def body(t, phone="0912345678", agree=True, **k):
+    return {"ticket": t, "agree": agree, "answers": {**ANS, "手機": phone, **k}}
 
 
 def test_each_lot_opens_its_real_report(api):
@@ -56,7 +60,8 @@ def test_forged_ticket_and_bad_input(api):
     t = ticket(3)
     assert api.post("/api/lot/claim", json=body("x" + t)).json()["error"] == "bad_ticket"
     assert api.post("/api/lot/claim", json=body("籤.籤")).json()["error"] == "bad_ticket"
-    for k in ({"phone": "123"}, {"birth_year": 2020}, {"agree": False}, {"area": "=1+1"}, {"name": " "}):
+    for k in ({"phone": "123"}, {"出生年次": "2020"}, {"agree": False}, {"現居地點": "=1+1"}, {"姓名": " "}, {"信箱": "x"}, {"身高": "17"},
+              {"生活習慣": []}, {"單身原因": lot.FIELDS[16]["o"][:4]}, {"感情狀況": lot.NOT_SINGLE}, {"擇偶條件": "x" * 501}):
         assert api.post("/api/lot/claim", json=body(t, **k)).status_code == 400
     assert api.post("/api/lot/claim", json=body(t)).status_code == 200
 
@@ -94,7 +99,7 @@ def test_redeem_from_sheet_when_store_is_wiped(api, monkeypatch):
     r = api.post("/api/lot/claim", json=body(ticket(2))).json()
     lead = __import__("json").loads(pay._REDIS.lrange("lot:leads", 0, 0)[0])
     pay._REDIS.flushall()
-    monkeypatch.setattr(lot, "_post", lambda b: {"ok": True, "gift": lead["gift"], "time": lead["time"]} if b["last3"] == "678" else {"ok": False})
+    monkeypatch.setattr(lot, "_post", lambda b: {"ok": True, "gift": lead["小禮"], "time": lead["領取時間"]} if b["last3"] == "678" else {"ok": False})
     assert api.post("/api/lot/redeem", json={"code": r["code"], "last3": "000"}).status_code == 404
     ok = api.post("/api/lot/redeem", json={"code": r["code"], "last3": "678"}).json()
     assert ok["gift"]["product"] == "love_year" and ent.verify(ok["tokens"][0], "love_year")
@@ -106,7 +111,7 @@ def test_leads_kept_until_delivered(api, monkeypatch):
     api.post("/api/lot/claim", json=body(ticket(3)))
     assert pay._REDIS.llen("lot:leads") == 1
     up["ok"] = True
-    assert lot.flush_leads() == 1 and pay._REDIS.llen("lot:leads") == 0 and sent[-1]["phone"] == "0912345678"
+    assert lot.flush_leads() == 1 and pay._REDIS.llen("lot:leads") == 0 and sent[-1]["row"]["手機"] == "0912345678" and set(ANS) <= set(sent[-1]["row"])
 
 
 def test_portrait_switch(api, monkeypatch):
@@ -118,3 +123,14 @@ def test_portrait_switch(api, monkeypatch):
 def test_draw_ratio(api):
     n = [api.post("/api/lot/draw").json()["lot"] for _ in range(2000)]
     assert 50 < n.count(0) < 160 and 880 < n.count(3) < 1120
+
+
+def test_page_and_sheet_use_the_same_questions():
+    import json
+    import re
+    from pathlib import Path
+    root = Path(lot.__file__).parents[2]
+    page = (root / "web/lot.html").read_text(encoding="utf-8")
+    assert json.loads(re.search(r'id="fields">(.*?)</script>', page, re.S).group(1)) == lot.FORM
+    head = json.loads(re.search(r"const HEAD = (\[.*?\]);", (root / "deploy/lot_leads.gs").read_text(encoding="utf-8")).group(1))
+    assert head == ["領取時間", *[f["k"] for f in lot.FIELDS], "抽到的籤", "小禮", "兌換碼"]

@@ -39,20 +39,21 @@ h1{font-size:clamp(42px,12vw,64px);line-height:1.1;margin:4px 0 0}.hero p{margin
 .go{background:var(--red);color:#fff;margin-top:22px;width:100%}
 form{text-align:start;display:grid;gap:14px;padding:24px 22px 28px}form h3{font-size:25px;margin:0;color:var(--wine)}label{display:grid;gap:4px;font-weight:600}
 input,select{font:16px/1.4 inherit;font-size:16px;min-height:48px;width:100%;border:2px solid #d9a7a0;border-radius:10px;padding:8px 12px;background:#fff;color:#3b0a1a}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ck{display:flex;gap:10px;font-weight:400;font-size:15px;line-height:1.6;align-items:start}.ck input{width:24px;min-height:24px;height:24px;flex:none;margin:0;accent-color:var(--red)}
+textarea{font:16px/1.6 inherit;font-size:16px;font-family:inherit;min-height:110px;width:100%;border:2px solid #d9a7a0;border-radius:10px;padding:10px 12px;background:#fff;color:#3b0a1a}
+#qs{display:grid;gap:22px}fieldset{border:0;margin:0;padding:0}legend,.ql{font-weight:600;padding:0;margin-bottom:8px;display:block}.op{display:flex;gap:10px;align-items:center;font-weight:400;border:2px solid #e6c4bd;border-radius:10px;padding:9px 12px;margin-top:8px;min-height:48px;background:#fff;line-height:1.45}
+.op input{width:22px;height:22px;min-height:22px;flex:none;margin:0;accent-color:var(--red)}.op:has(:checked){border-color:var(--red);background:#fdeeea;font-weight:600}
+.bar{height:8px;border-radius:4px;background:#f1d9d2;margin-top:10px}.bar i{display:block;height:100%;border-radius:4px;background:var(--red)}.nav{display:flex;gap:12px}.nav .go{margin:0;flex:1}.nav .sec{background:#f1d9d2;color:var(--wine);flex:0 1 38%;padding:8px}form :focus-visible{outline-color:var(--red)}
+.ck{display:flex;gap:10px;font-weight:400;font-size:15px;line-height:1.6;align-items:start}.ck input{width:24px;min-height:24px;height:24px;flex:none;margin:0;accent-color:var(--red)}
 #err{color:#b00024;font-weight:700;margin:0}.done{padding:28px 22px}.done h3{font-size:28px;margin:0 0 6px;color:var(--red)}
 </style>
 <section class="res" id="res" hidden><div class="slip"><div class="top"><div id="no"></div><h2 id="name" tabindex="-1"></h2></div>
 <div class="poem" id="poem"></div><div class="in"><p id="mean" style="margin:0;text-align:start"></p></div>
 <div class="gift"><p>您的新年小禮</p><h3 id="gift"></h3><p id="gnote"></p></div>
 <div class="in" id="claimbox"><button class="go" id="claim">領取小禮</button></div>
-<form id="form" hidden novalidate><h3>留下資料，領取小禮</h3>
-<label>姓名<input id="fname" autocomplete="name"></label><label>手機號碼<input id="ftel" inputmode="numeric" autocomplete="tel" placeholder="09 開頭，共 10 碼"></label>
-<div class="two"><label>性別<select id="fsex"><option value="">請選擇</option><option>男</option><option>女</option></select></label><label>出生年（西元）<input id="fyear" inputmode="numeric" placeholder="例如 1992"></label></div>
-<label>居住地區<select id="farea"><option value="">請選擇</option><option>基隆、台北、新北</option><option>桃園、新竹、苗栗</option><option>台中、彰化、南投</option><option>雲林、嘉義、台南</option><option>高雄、屏東</option><option>宜蘭、花蓮、台東</option><option>離島</option></select></label>
-<label>方便聯絡的時間<select id="ftime"><option value="">請選擇</option><option>平日白天</option><option>平日晚上</option><option>週末</option></select></label>
-<label class="ck"><input type="checkbox" id="fok"><span>我目前單身、年滿 18 歲，並同意相親銀行（台灣紅娘、宇哲資訊服務）使用以上資料發送小禮及聯繫一對一諮詢。<a href="/privacy.html" target="_blank" rel="noopener">隱私說明</a></span></label>
-<p id="err" role="alert" hidden></p><button class="go" id="send" style="margin:0">送出領取</button></form>
+<form id="form" hidden novalidate><div><p id="sn" style="margin:0"></p><h3 id="st" tabindex="-1"></h3><div class="bar"><i id="pb"></i></div></div>
+<div id="qs"></div><label class="ck" id="okbox"><input type="checkbox" id="fok"><span>我目前單身、年滿 18 歲，並同意相親銀行（台灣紅娘、宇哲資訊服務）蒐集以上資料，包含重大傷病或身心障礙狀況，用於發送小禮、一對一諮詢與配對聯繫。<a href="/privacy.html" target="_blank" rel="noopener">隱私說明</a></span></label>
+<p id="err" role="alert" hidden></p><div class="nav"><button type="button" id="back" class="go sec">上一步</button><button class="go" id="send">下一步</button></div>
+<p style="margin:0;font-size:15px">資料絕對保密，請安心填寫。填寫正確資料，戀愛顧問才能幫您配對理想對象。</p></form>
 <div class="done" id="done" hidden><h3>小禮已開通</h3><p style="margin:0" id="dmsg"></p>
 <button class="go" id="openit">打開我的報告</button>
 <p style="margin:22px 0 4px">您的兌換碼</p><p id="code" style="margin:0;font-size:26px;font-weight:700;letter-spacing:.06em;color:var(--wine)"></p>
@@ -63,6 +64,7 @@ input,select{font:16px/1.4 inherit;font-size:16px;min-height:48px;width:100%;bor
 .rule{background:var(--wine);padding:30px 16px 34px}.rule>div{max-width:520px;margin:auto}.rule h2{font-size:25px;margin:0 0 8px}.rule ul{margin:0;padding-inline-start:1.3em}
 </style>
 <section class="rule"><div><h2>活動辦法</h2><ul><li>活動期間：2027 年 1 月 1 日至 2 月 14 日</li><li>每支手機號碼限領一次小禮</li><li>上上籤小禮限量 20 份，送完改送大吉籤小禮</li><li>小禮領取後 30 天內可重複觀看，不得轉讓或折換現金</li><li>籤詩為新年祝福與趣味內容，僅供參考</li></ul></div></section>
+<script type="application/json" id="fields">[{"step":"基本資料","fields":[{"k":"姓名","t":"text","q":"姓名／本名","max":30,"auto":"name"},{"k":"生理性別","t":"one","q":"生理性別","o":["男","女"]},{"k":"感情狀況","t":"one","q":"您目前的感情狀況？","o":["單身未婚","二次單身（離婚有子）","二次單身（離婚無子）","喪偶","非單身，不符合報名資格"]},{"k":"出生年次","t":"year","q":"出生年次（西元）","ph":"例如 1990"},{"k":"現居地點","t":"select","q":"現居地點","o":["基隆市","台北市","新北市","桃園市","新竹市","新竹縣","苗栗縣","台中市","彰化縣","南投縣","雲林縣","嘉義市","嘉義縣","台南市","高雄市","屏東縣","宜蘭縣","花蓮縣","台東縣","澎湖縣","金門縣","連江縣","海外"]}]},{"step":"聯絡方式","fields":[{"k":"手機","t":"phone","q":"自己的手機號碼（戀愛諮詢顧問會與您聯繫）","ph":"09 開頭，共 10 碼","auto":"tel"},{"k":"LINE ID","t":"text","q":"自己的 LINE ID（請確認已開啟加入好友功能）","max":50},{"k":"信箱","t":"email","q":"常用信箱","max":100,"ph":"name@example.com","auto":"email"}]},{"step":"個人條件","fields":[{"k":"身高","t":"num","q":"身高（公分）","min":100,"max":230},{"k":"體重","t":"num","q":"體重（公斤）","min":25,"max":250},{"k":"職業","t":"text","q":"職務名稱／職業","max":50,"ph":"例如：教職員、自營商、工程師"},{"k":"最高學歷","t":"one","q":"最高學歷","o":["碩士、博士","大學","專科（二專、五專）","高中(職)","高中(職)肄業含以下"]},{"k":"年收入","t":"select","q":"年收入狀況","o":["40萬以下","41萬-60萬","61萬-80萬","81萬-100萬","101萬-150萬","151萬以上"]},{"k":"重大傷病或身障證明","t":"one","q":"是否持有重大傷病或身心障礙證明？","o":["否，我沒有重大傷病或身心障礙證明","是"]},{"k":"生活習慣","t":"many","q":"生活習慣（可複選）","o":["抽菸","喝酒","檳榔","皆無"]}]},{"step":"感情與理想對象","fields":[{"k":"單身時間","t":"select","q":"單身多長時間？","o":["一年內","一到兩年","三到五年","五年以上","從來沒有交往經驗"]},{"k":"單身原因","t":"many","q":"影響您目前仍單身的原因（最多選三個）","limit":3,"o":["交友圈太小／生活圈固定","工作忙碌／沒時間認識新對象","外貌或年齡不夠有自信","不知道怎麼展開認識／不會聊天","曾有感情創傷／還沒走出上一段關係","要求或擇偶條件太高／難以妥協","遇到的對象都不主動／沒火花","對愛情感到焦慮或沒安全感","覺得自己條件普通，怕被拒絕","不確定自己要的是什麼樣的對象","參加活動後沒有後續／容易失望","缺乏戀愛經驗，不知道如何互動"]},{"k":"擇偶條件","t":"long","q":"想認識怎樣條件的對象？有年齡、身高、學歷、職業的限制嗎？","max":500},{"k":"交友管道經驗","t":"select","q":"是否嘗試過任何交友管道？","o":["交友軟體","實體交友中心","都沒有，第一次嘗試"]},{"k":"投入意願","t":"one","q":"一對一約會安排是付費方案，您的投入意願為何？","o":["非常願意！我想認真試試看，願意為自己投資！","還可以接受，想先了解細節再決定。","有一點興趣，但目前時間或預算可能有限。","暫時沒有意願投入費用或時間。"]},{"k":"曾在官網註冊","t":"select","q":"是否曾經在相親銀行網站註冊？","o":["是","否","忘了，需協助查詢"]},{"k":"得知管道","t":"select","q":"從何處得知活動訊息呢？","o":["LINE","FB廣告","親友介紹","google搜尋","其他"]}]}]</script>
 <script>{
 const $=i=>document.getElementById(i);
 const L=[
@@ -71,7 +73,7 @@ const L=[
 {n:'中吉籤',w:30,p:['靜水照人先照己','慢磨明鏡見真心','知君所愛知君願','自有知音隔岸尋'],m:'先懂自己要什麼，再遇見合適的人。把理想對象的三個條件寫下來，方向會更清楚。',g:'2027 感情流年報告',d:'看看新的一年感情走向'},
 {n:'小吉籤',w:50,p:['細雨無聲潤小園','新芽未必一時繁','相逢且把腳步緩','日久方知情意溫'],m:'慢慢來，比較快。不急著下結論，多相處幾次，好感會在日常裡長出來。',g:'30 天無限追問月老',d:'感情問題想問就問，不限次數'}];
 const api=async(p,body)=>{let r,j={};try{r=await fetch('/api/lot/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});j=await r.json()}catch(e){}
-if(!r||!r.ok)throw Object.assign(new Error(j.message||'連線不穩，請稍後再試一次'),{code:j.error});return j};
+if(!r||!r.ok)throw Object.assign(new Error(j.message||'連線不穩，請稍後再試一次'),{code:j.error,field:j.field});return j};
 // 換手機或憑證被清掉時，帶兌換碼過去讓他輸入末三碼
 const openReport=()=>{let ok=0;try{ok=JSON.parse(localStorage.getItem('matchbank.ent')||'[]').some(t=>JSON.parse(atob(t.split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))).t==S.code)}catch(e){}
 location.href=ok?'/?gifted='+S.gift.product+'#premium':'/?gift='+S.code+'#premium'};
@@ -89,17 +91,41 @@ try{const[r]=await Promise.all([api('draw',{}),wait(fast?0:1700)]);t.classList.a
 S={k:r.lot,ticket:r.ticket,gift:r.gift};save();show();scrollTo(0,0);$('name').focus({preventScroll:true})}
 catch(e){$('hint').textContent=e.message}
 t.classList.remove('shake','rise');$('draw').disabled=false};
-$('claim').onclick=()=>{show('form');$('fname').focus()};
-$('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const y=+$('fyear').value,now=new Date().getFullYear(),b=$('send');
+const Q=JSON.parse($('fields').textContent);let A={},n=0;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
+const keep=()=>{try{sessionStorage.setItem(KEY+'.draft',JSON.stringify({A,n}))}catch(e){}};
+const field=(f,i)=>{const id='q'+n+'_'+i,v=A[f.k];
+if(f.t=='one'||f.t=='many')return`<fieldset data-k="${f.k}" id="${id}"><legend>${f.q}</legend>${f.o.map((o,j)=>`<label class="op"><input type="${f.t=='one'?'radio':'checkbox'}" name="${id}" id="${id}_${j}" value="${esc(o)}"${(f.t=='one'?v==o:(v||[]).includes(o))?' checked':''}><span>${o}</span></label>`).join('')}</fieldset>`;
+const at=`id="${id}" data-k="${f.k}"`;
+return`<div><label class="ql" for="${id}">${f.q}</label>${f.t=='select'?`<select ${at}><option value="">請選擇</option>${f.o.map(o=>`<option${v==o?' selected':''}>${o}</option>`).join('')}</select>`:f.t=='long'?`<textarea ${at} maxlength="${f.max}">${esc(v)}</textarea>`:`<input ${at} value="${esc(v)}" placeholder="${f.ph||''}" autocomplete="${f.auto||'off'}"${f.t=='email'?' type="email"':''}${f.t=='text'||f.t=='email'?` maxlength="${f.max}"`:` inputmode="${f.t=='num'?'decimal':'numeric'}"`}>`}</div>`};
 const fail=m=>{$('err').hidden=!m;$('err').textContent=m||''};
-const bad=!$('fname').value.trim()?['fname','請填寫姓名']:!/^09\d{8}$/.test($('ftel').value.replace(/[\s-]/g,''))?['ftel','手機號碼請填 09 開頭共 10 碼']:!$('fsex').value?['fsex','請選擇性別']:!(y>=1930&&y<=now-18)?['fyear','出生年請填西元年，並需年滿 18 歲']:!$('farea').value?['farea','請選擇居住地區']:!$('ftime').value?['ftime','請選擇方便聯絡的時間']:!$('fok').checked?['fok','請勾選同意後再送出']:0;
-if(bad){fail(bad[1]);$(bad[0]).focus();return}fail();busy=1;b.disabled=true;b.textContent='領取中…';
-try{const r=await api('claim',{ticket:S.ticket,name:$('fname').value.trim(),phone:$('ftel').value,gender:$('fsex').value,birth_year:y,area:$('farea').value,contact_time:$('ftime').value,agree:true});
+const step=(i,focus=1)=>{n=i;const last=n==Q.length-1;$('sn').textContent=`第 ${n+1} 步，共 ${Q.length} 步`;$('st').textContent=Q[n].step;$('pb').style.width=(n+1)/Q.length*100+'%';$('qs').innerHTML=Q[n].fields.map(field).join('');$('back').hidden=!n;$('okbox').hidden=!last;$('send').textContent=last?'送出領取':'下一步';fail();keep();
+if(focus){$('st').focus({preventScroll:true});$('form').scrollIntoView({block:'start'})}};
+const check=f=>{const v=A[f.k];if(f.t=='many')return v?.length?'':'這題請至少選一個';const s=String(v??'').trim();if(!s)return'這題必須回答';
+if(f.t=='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))return'請輸入正確的電子信箱';
+if(f.t=='phone'&&!/^09\d{8}$/.test(s.replace(/[\s-]/g,'')))return'手機號碼請填 09 開頭共 10 碼';
+if(f.t=='year'&&!(/^\d{4}$/.test(s)&&s>=1930&&s<=new Date().getFullYear()-18))return'請填西元出生年，並需年滿 18 歲';
+if(f.t=='num'&&!(/^\d{2,3}(\.\d)?$/.test(s)&&+s>=f.min&&+s<=f.max))return'請確認數字是否正確';
+if(s=='非單身，不符合報名資格')return'這個活動只開放單身朋友領取小禮，謝謝您的理解';return''};
+const point=(k,m)=>{const e=[...$('qs').querySelectorAll('[data-k]')].find(x=>x.dataset.k==k),f=Q[n].fields.find(x=>x.k==k);fail(`「${f.q.replace(/[（？].*/,'')}」${m}`);const t=e.matches('fieldset')?e.querySelector('input'):e;t.focus({preventScroll:true});e.scrollIntoView({block:'center'})};
+$('qs').oninput=e=>{const b=e.target.closest('[data-k]');if(!b)return;const f=Q[n].fields.find(x=>x.k==b.dataset.k);
+if(f.t=='many'){const c=[...b.querySelectorAll('input')];if(e.target.checked){if(e.target.value=='皆無')c.forEach(x=>x.checked=x==e.target);else c.forEach(x=>{if(x.value=='皆無')x.checked=false});
+if(f.limit&&c.filter(x=>x.checked).length>f.limit){e.target.checked=false;fail(`這題最多選 ${f.limit} 個`);return}}A[f.k]=c.filter(x=>x.checked).map(x=>x.value)}
+else A[f.k]=e.target.value;fail();keep()};
+$('claim').onclick=()=>{show('form');step(n)};$('back').onclick=()=>step(n-1);
+$('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const b=$('send');
+for(const f of Q[n].fields){const m=check(f);if(m)return point(f.k,m)}
+if(n<Q.length-1)return step(n+1);
+if(!$('fok').checked){fail('請勾選同意後再送出');$('fok').focus();return}
+fail();busy=1;b.disabled=true;b.textContent='領取中…';
+try{const r=await api('claim',{ticket:S.ticket,answers:A,agree:true});
 try{const a=JSON.parse(localStorage.getItem('matchbank.ent')||'[]');a.push(...r.tokens);localStorage.setItem('matchbank.ent',JSON.stringify(a.slice(-10)))}catch(x){}
-S={k:S.k,gift:r.gift,swapped:r.swapped,code:r.code};save();$('form').reset();show('done');$('done').scrollIntoView({block:'center'})}
-catch(x){fail(x.message);if(x.code=='bad_ticket'){S={};save()}}
-busy=0;b.disabled=false;b.textContent='送出領取'};
+S={k:S.k,gift:r.gift,swapped:r.swapped,code:r.code};save();A={};n=0;$('fok').checked=false;try{sessionStorage.removeItem(KEY+'.draft')}catch(x){}
+show('done');$('done').scrollIntoView({block:'center'})}
+catch(x){const i=Q.findIndex(s=>s.fields.some(f=>f.k==x.field));if(i>=0){step(i,0);point(x.field,x.message)}else fail(x.message);if(x.code=='bad_ticket'){S={};save()}}
+busy=0;b.disabled=false;b.textContent=n==Q.length-1?'送出領取':'下一步'};
 $('openit').onclick=()=>openReport();
+try{const d=JSON.parse(sessionStorage.getItem(KEY+'.draft'));if(d&&d.A&&Q[d.n]){A=d.A;n=d.n}}catch(e){}
 try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 if(S.k>=0&&L[S.k])show(S.code?'done':'');
 else fetch('/api/lot/status').then(r=>r.json()).then(j=>{if(!j.open){$('draw').disabled=true;$('hint').textContent=j.message}}).catch(()=>{});

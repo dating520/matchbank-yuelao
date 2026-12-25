@@ -23,6 +23,7 @@ import re
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Request
 from pydantic import BaseModel, Field
@@ -38,8 +39,9 @@ START = datetime(2027, 1, 1, tzinfo=TW).timestamp()
 END = datetime(2027, 2, 15, tzinfo=TW).timestamp()      # 2/14 整天都算
 KEEP = 150 * 86400
 LOTS = [("上上籤", 5, "bundle"), ("大吉籤", 15, "deep_synastry"), ("中吉籤", 30, "love_year"), ("小吉籤", 50, "unlimited_chat")]
-AREAS = {"基隆、台北、新北", "桃園、新竹、苗栗", "台中、彰化、南投", "雲林、嘉義、台南", "高雄、屏東", "宜蘭、花蓮、台東", "離島"}
-TIMES = {"平日白天", "平日晚上", "週末"}
+FORM = json.loads((Path(__file__).parent / "lot_form.json").read_text(encoding="utf-8"))   # 題目同「1對1預約表單」，lot.html 內嵌同一份
+FIELDS = [f for st in FORM for f in st["fields"]]
+NOT_SINGLE = "非單身，不符合報名資格"
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 _rng = random.SystemRandom()
 
@@ -134,28 +136,54 @@ def draw():
 
 class ClaimReq(BaseModel):
     ticket: str = Field(max_length=400)
-    name: str = Field(max_length=30)
-    phone: str = Field(max_length=20)
-    gender: str = Field(max_length=4)
-    birth_year: int
-    area: str = Field(max_length=20)
-    contact_time: str = Field(max_length=10)
+    answers: dict[str, str | list[str]]
     agree: bool = False
+
+
+def _check(answers: dict) -> tuple[dict[str, str], str | None, str]:
+    """逐題檢查。回 (整理好的答案, 有問題的題目, 說明)。"""
+    out: dict[str, str] = {}
+    for f in FIELDS:
+        k, t, v = f["k"], f["t"], answers.get(f["k"])
+        if t == "many":
+            v = v if isinstance(v, list) else []
+            if not v or any(x not in f["o"] for x in v):
+                return out, k, "這題請至少選一個"
+            if len(set(v)) > f.get("limit", len(f["o"])):
+                return out, k, f"這題最多選 {f['limit']} 個"
+            out[k] = "、".join(dict.fromkeys(v))
+            continue
+        v = v.strip() if isinstance(v, str) else ""
+        if not v:
+            return out, k, "這題必須回答"
+        if t in ("one", "select") and v not in f["o"]:
+            return out, k, "請重新選擇"
+        if t in ("text", "email", "long") and len(v) > f["max"]:
+            return out, k, f"請控制在 {f['max']} 字以內"
+        if t == "email" and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", v):
+            return out, k, "請輸入正確的電子信箱"
+        if t == "phone":
+            v = re.sub(r"[\s-]", "", v)
+            if not re.fullmatch(r"09[0-9]{8}", v):
+                return out, k, "手機號碼請填 09 開頭共 10 碼"
+        if t == "year" and not (re.fullmatch(r"[0-9]{4}", v) and 1930 <= int(v) <= datetime.now(TW).year - 18):
+            return out, k, "請填西元出生年，並需年滿 18 歲"
+        if t == "num" and not (re.fullmatch(r"[0-9]{2,3}(\.[0-9])?", v) and f["min"] <= float(v) <= f["max"]):
+            return out, k, "請確認數字是否正確"
+        out[k] = v
+    if out["感情狀況"] == NOT_SINGLE:
+        return out, "感情狀況", "這個活動只開放單身朋友領取小禮，謝謝您的理解"
+    return out, None, ""
 
 
 @router.post("/api/lot/claim")
 def claim(req: ClaimReq, request: Request, bg: BackgroundTasks):
     if (msg := _closed()):
         return pay._err(403, "lot_closed", msg)
-    phone, name = re.sub(r"[\s-]", "", req.phone), req.name.strip()
-    if not name:
-        return pay._err(400, "bad_name", "請填寫姓名")
-    if not re.fullmatch(r"09[0-9]{8}", phone):
-        return pay._err(400, "bad_phone", "手機號碼請填 09 開頭共 10 碼")
-    if not 1930 <= req.birth_year <= datetime.now(TW).year - 18:
-        return pay._err(400, "bad_year", "出生年請填西元年，並需年滿 18 歲")
-    if req.gender not in ("男", "女") or req.area not in AREAS or req.contact_time not in TIMES:
-        return pay._err(400, "bad_field", "請把每一欄都選好")
+    ans, bad, why = _check(req.answers)
+    if bad:
+        return pay._err(400, "bad_field", why, field=bad)
+    phone = ans["手機"]
     if not req.agree:
         return pay._err(400, "need_agree", "請勾選同意後再送出")
     t = _open(req.ticket)
@@ -180,9 +208,8 @@ def claim(req: ClaimReq, request: Request, bg: BackgroundTasks):
         r.set(f"lot:code:{code}", json.dumps({"p": product, "at": now, "k": _mac("last3", code + phone[-3:])}), ex=KEEP)
         gift = _gift(product)
         r.rpush("lot:leads", json.dumps({
-            "time": datetime.now(TW).strftime("%Y-%m-%d %H:%M:%S"), "name": name, "phone": phone, "gender": req.gender,
-            "birth_year": req.birth_year, "area": req.area, "contact_time": req.contact_time,
-            "lot": lot, "gift": gift["name"], "code": code}, ensure_ascii=False))
+            "領取時間": datetime.now(TW).strftime("%Y-%m-%d %H:%M:%S"), **ans,
+            "抽到的籤": lot, "小禮": gift["name"], "兌換碼": code}, ensure_ascii=False))
     except Exception as e:  # noqa: BLE001
         log.warning("lot claim store failed: %s", type(e).__name__)
         return pay._err(503, "store_failed", "系統忙線中，請稍後再試一次")
@@ -219,7 +246,7 @@ def flush_leads() -> int:
         return 0
     for raw in r.lrange("lot:leads", 0, 49):
         try:
-            if _post({"action": "add", **json.loads(raw)}).get("ok") is not True:
+            if _post({"action": "add", "row": json.loads(raw)}).get("ok") is not True:
                 raise RuntimeError("sheet refused")
         except Exception as e:  # noqa: BLE001
             log.warning("lot lead not delivered: %s", type(e).__name__)
