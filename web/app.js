@@ -1781,14 +1781,70 @@ async function checkVersion() {
 checkVersion();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
 
+/** 新年活動小禮（月老姻緣籤）：兌換碼＋手機末三碼 → 換回憑證 */
+const GIFT_STEPS = {
+  deep_synastry: { name: '深度合盤報告', how: '先填您的生日，再填對方的生日，就能看報告。', btn: '下一步：填對方的生日' },
+  love_year: { name: '2027 感情流年報告', how: '在下面填好生日，再按「看我的報告」。', btn: '看我的報告' },
+  unlimited_chat: { name: '30 天無限追問月老', how: '在下面填好生日，再按「開始問月老」。', btn: '開始問月老' },
+  bundle: { name: '四合一感情禮', how: '在下面填好生日，再按「選擇要看的報告」。', btn: '選擇要看的報告' },
+};
+/** 小禮開通後：最上面說明送了什麼，出生資料下面放一顆按鈕，客人照著按就好 */
+function giftOpened(product) {
+  const p = Object.prototype.hasOwnProperty.call(GIFT_STEPS, product) ? product : 'bundle';
+  const g = GIFT_STEPS[p];
+  setLeadUnlocked();   // 領獎時已經留過資料，不再請他填一次
+  $$('.gift-box, .gift-next').forEach((n) => n.remove());
+  const panel = $('#birth-panel');
+  panel.open = true;
+  const box = el('div', { class: 'gift-box', role: 'status' }, el('b', { text: `🎁 已為您開通：${g.name}` }), el('p', { text: g.how }));
+  panel.before(box);
+  const run = (ev) => { switchTab('premium'); $('#premium-report').scrollIntoView({ block: 'center' }); runPremium(p, ev.currentTarget); };
+  const go = (ev) => {
+    try { readBirth($('#birth-form')); } catch (e) { notice(''); box.lastChild.textContent = '還差一步：請先填好出生日期。'; box.scrollIntoView({ block: 'start' }); return; }
+    if (p === 'love_year') run(ev);
+    else if (p === 'unlimited_chat') { switchTab('chat'); $('#tab-chat').scrollIntoView({ block: 'start' }); }
+    else if (p === 'deep_synastry') { switchTab('synastry'); $('#birth-form-b').scrollIntoView({ block: 'start' }); }
+    else { switchTab('premium'); $('#premium-products').scrollIntoView({ block: 'start' }); }
+  };
+  panel.after(el('div', { class: 'gift-next' }, el('button', { class: 'btn primary', type: 'button', text: g.btn, onclick: go })));
+  if (p === 'deep_synastry') {
+    $('#birth-form-b').after(el('div', { class: 'gift-next' }, el('button', { class: 'btn primary', type: 'button', text: '看我們的深度合盤報告', onclick: (ev) => {
+      try { synB(); } catch (e) { notice('請先填好對方的出生日期。', 'error'); $('#notice').scrollIntoView({ block: 'center' }); return; }
+      run(ev);
+    } })));
+  }
+  box.scrollIntoView({ block: 'start' });
+}
+function openGift(code) {
+  const c = el('input', { id: 'gift-code', placeholder: '兌換碼（LOT 開頭）', 'aria-label': '兌換碼', autocomplete: 'off', maxlength: '11', value: code || '' });
+  const n = el('input', { id: 'gift-last3', placeholder: '手機末三碼', 'aria-label': '手機末三碼', inputmode: 'numeric', autocomplete: 'off', maxlength: '3' });
+  const msg = el('p', { class: 'hint', role: 'alert' });
+  const b = el('button', { class: 'btn primary', type: 'submit', text: '打開我的小禮' });
+  openDialog(el('h3', { text: '打開新年小禮' }), el('p', { class: 'text', text: '輸入兌換碼和領獎時的手機末三碼。' }),
+    el('form', { class: 'inline-form', onsubmit: async (ev) => {
+      ev.preventDefault(); msg.textContent = ''; setBusy(b, true, '開通中…');
+      try {
+        const r = await request('/api/lot/redeem', { method: 'POST', body: { code: c.value.trim(), last3: n.value.trim() } });
+        r.tokens.forEach(entSave);
+        const dlg = $('#card-dialog'); if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
+        giftOpened(r.gift.product); renderPremium();
+      } catch (e) { msg.textContent = explainError(e); } finally { setBusy(b, false); }
+    } }, c, n, b), msg);
+}
+
 function initPremium() {
+  const gb = $('#gift-btn');
+  if (gb) gb.addEventListener('click', () => openGift(''));
   const form = $('#restore-form');
   if (form) form.addEventListener('submit', restorePremium);
   const qs = new URLSearchParams(location.search);
   if (location.hash === '#portrait') { goToPortrait(); history.replaceState(history.state, '', location.pathname + '#premium'); }
   window.addEventListener('hashchange', () => { if (location.hash === '#portrait') { goToPortrait(); history.replaceState(history.state, '', location.pathname + '#premium'); } });
-  if (qs.get('paid') || location.hash === '#premium') {
+  if (qs.get('paid') || qs.get('gift') || qs.get('gifted') || location.hash === '#premium') {
     switchTab('premium');
+    if (qs.get('gifted')) giftOpened(qs.get('gifted'));
+    if (qs.get('gift')) openGift(qs.get('gift').slice(0, 11));
+    if (qs.get('gifted') || qs.get('gift')) history.replaceState(history.state, '', location.pathname + '#premium');
     if (qs.get('paid')) {
       notice('付款成功，已開通！' + (qs.get('paid') === 'portrait' ? '按「畫出我的另一半」就能看畫像。' : qs.get('paid') === 'unlimited_chat' ? '到「問月老」分頁就能一直問。' : qs.get('paid') === 'bundle' ? '四樣都開通了：報告按「產生報告」，追問到「問月老」分頁，畫像按「畫出我的另一半」。' : '按「產生報告」就能看。'), 'ok');
       history.replaceState(history.state, '', location.pathname + '#premium');

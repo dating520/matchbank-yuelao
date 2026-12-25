@@ -1040,3 +1040,8 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 @keyframes agree-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(217, 184, 90, 0); } 50% { box-shadow: 0 0 0 6px rgba(217, 184, 90, 0.35); } }
 .card-dialog .agree-item { font-size: 1.05rem; margin: 0 0 10px; }
 .card-dialog .agree-item b { color: var(--gold); }
+
+/* 新年活動小禮 */
+.gift-box { margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; background: #7a1230; color: #fff; scroll-margin-top: 12px; }
+.gift-box b { font-size: 1.15rem; } .gift-box p { margin: 4px 0 0; }
+.gift-next { margin: 14px 0; } .gift-next .btn { width: 100%; min-height: 52px; font-size: 1.1rem; }

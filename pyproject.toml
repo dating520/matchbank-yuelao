@@ -19,7 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 llm = ["anthropic>=0.40", "redis>=5.0"]   # 真正的 AI 解讀；redis：畫像卡次數存在 Render Key Value（設 REDIS_URL 才用）
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "fakeredis>=2.20"]
 oracles = ["lunar-python>=1.4", "x-iztro>=0.6"]   # 開源引擎互證（皆 MIT）：python -m fortune.tools.oracle_check；黃曆與廟旺也靠它們
 liuren-oracle = ["kinliuren>=0.1.2"]   # 大六壬全空間比對的參考答案（MIT，純 Python）：python -m fortune.tools.liuren_fullspace；不裝不影響起課
 

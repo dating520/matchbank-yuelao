@@ -439,6 +439,9 @@ from fortune.api.pay import entitled as _entitled  # noqa: E402
 from fortune.api.pay import router as _pay_router  # noqa: E402
 
 app.include_router(_pay_router)
+from fortune.api.lot import router as _lot_router  # noqa: E402
+
+app.include_router(_lot_router)
 @app.get("/api/version")
 def api_version():
     """網頁比對用：版本不同就自動重新整理，客人不會卡在舊版。"""
