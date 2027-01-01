@@ -1449,7 +1449,7 @@ function renderPremium() {
   if (!list) return;
   if (!premium.products.length) { append(list, el('p', { class: 'empty', text: '加值報告暫時無法載入，請稍後再試。' })); return; }
   if (premium.sandbox) append(list, el('p', { class: 'notice error', text: '⚠️ 測試模式：目前連的是 PAYUNi 測試環境，不會真的扣款。' }));
-  if (premium.promo && premium.promo_end) append(list, el('p', { class: 'promo-banner', text: `🎉 月老合盤年終下殺：全部每項 NT$99，四合一只要 NT$299，優惠到 ${fmtDate(premium.promo_end - 1)}` }));
+  if (premium.promo && premium.promo_end) append(list, el('p', { class: 'promo-banner', text: `🎉 月老合盤限時下殺：全部每項 NT$99，四合一只要 NT$299，優惠到 ${fmtDate(premium.promo_end - 1)}` }));
   if (entValid('portrait') && !$('#premium-report').childElementCount) { const b = savedPortraitBlock(); if (b) $('#premium-report').append(b); }
   const order = (p) => (p.id === 'portrait' ? 0 : 1);
   for (const p of [...premium.products].sort((a, b) => order(a) - order(b))) {
@@ -1912,7 +1912,7 @@ function moreDetailCard() {
 
 /** 解讀最後：想知道「接下來感情會怎麼走」的人，導向 2027 感情流年報告 */
 function loveYearTeaser() {
-  const promo = Date.now() < Date.parse('2027-01-01T00:00:00+08:00');
+  const promo = Date.now() < Date.parse('2027-03-01T00:00:00+08:00');
   return el('div', { class: 'card love-year-teaser' },
     el('h3', { text: '💘 想知道 2027 年感情會發生什麼？' }),
     el('p', { class: 'text', text: '上面是你的大方向。「2027 感情流年報告」會一個月一個月告訴你：哪幾個月桃花比較旺、什麼時候適合主動認識人或更進一步、要小心哪些狀況。' }),
